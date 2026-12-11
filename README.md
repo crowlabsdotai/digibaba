@@ -30,4 +30,14 @@ flowchart LR
 
 Run `just mock` to test the UI with a mock backend at `http://localhost:8787`. [Mock setup](chriamue/mock-server/README.md)
 
+## Screenshots
+
+![Ava home screen](docs/screenshots/01-home.png)
+
+![Ava recording with a brighter aurora](docs/screenshots/02-recording.png)
+
+![Ava speaking with a violet aurora](docs/screenshots/03-speaking.png)
+
+![Ava server settings](docs/screenshots/04-settings.png)
+
 [Architecture](architecture/README.md) · [Build plan](docs/PLAN.md) · [Interfaces](docs/CONTRACT.md) · [Brain](docs/tracks/A-brain.md) · [Phone and maps](docs/tracks/B-phone.md) · [Demo and pitch](docs/tracks/C-story.md)

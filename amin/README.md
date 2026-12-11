@@ -13,6 +13,21 @@ HuggingFace / pip. No mock customer data beyond the sample route in
 would return - swapping that script for a real API call is a drop-in
 replacement; nothing in the harness logic needs to change.
 
+## Objectives, and status against each (as actually tested, not claimed)
+
+| Objective | Status |
+|---|---|
+| Voice assistant, local models: STT, LLM (maybe VLM), TTS, with a conversational agent + harness | ✅ built and running: whisper, `qwen3.5:0.8b`, MeloTTS, `agent.py`'s `ConversationAgent` |
+| Mock data: cleany24 online booking, driver has 10 orders/day (id/type/time/person/address/items/notes) for Friday and Saturday | ✅ `seed_route.py` - 20 orders, 10/day, every field present |
+| Optimized to NOT be talkative, answer pickup/delivery questions helpfully based on the mock data | ✅ enforced via `num_predict` cap + sentence truncation + an explicit "speaking is the slow part" persona note; verified against real test cases in [`SAMPLES.md`](SAMPLES.md) |
+| Smooth, coherent conversation | ⚠️ mostly - `think=False` fixed the real latency problem (38-180s+ → 0.8-3s). Coherence is good on tested cases after two real bugs were found and fixed (wrong "last stop" claim, a dropped fact, an incomplete pickup list - see `SAMPLES.md`). Residual gaps remain at 0.8B scale: no fuzzy-matching for a misheard order number, no handling for an order number that doesn't exist. Honest, not polished. |
+| VLM | ❌ confirmed broken even with the `think=False` fix (tested with a real image, 23s then timeout) - not root-caused |
+
+See [`SAMPLES.md`](SAMPLES.md) for 50 generated driver↔Ava interactions
+across these categories, with real test results and the fixes each one
+drove - this is how the objectives above were actually verified, not
+asserted.
+
 ## The scenario
 
 The driver has orders to pick up (customer → laundry center, dirty items) and

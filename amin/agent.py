@@ -407,10 +407,21 @@ class ConversationAgent:
         # order - deterministic for the same reason as the fast paths above.
         if any(p in lowered_check for p in ("show me the order", "show order", "show orders", "list orders",
                                              "list the orders", "order details", "orders with details", "all the orders",
-                                             "all orders", "print all orders", "print orders", "print the orders")):
+                                             "all orders", "print all orders", "print orders", "print the orders",
+                                             "which orders are pickup", "which orders are delivery", "which are pickup",
+                                             "which are delivery", "pickups today", "deliveries today",
+                                             "pickups tomorrow", "deliveries tomorrow")):
             day_ids = self._today_route(target_date)
+            # If they specifically asked for pickups or deliveries only,
+            # filter rather than listing everything - real gap found via
+            # sample testing: "which orders are pickups today" previously
+            # returned only the first matching stop instead of all of them.
+            if "pickup" in lowered_check and "delivery" not in lowered_check and "deliver" not in lowered_check:
+                day_ids = [oid for oid in day_ids if self.orders.get(oid, {}).get("type") == "pickup"]
+            elif ("delivery" in lowered_check or "deliver" in lowered_check) and "pickup" not in lowered_check:
+                day_ids = [oid for oid in day_ids if self.orders.get(oid, {}).get("type") == "delivery"]
             if not day_ids:
-                reply = f"No route loaded for {day_word}."
+                reply = f"No matching orders for {day_word}."
             else:
                 lines = []
                 for oid in day_ids:
@@ -457,6 +468,17 @@ class ConversationAgent:
             else:
                 self.current_order_id = order_id
 
+            # Real gap found via sample testing: "there's a stain on order
+            # 4523" was acknowledged conversationally but NEVER actually
+            # recorded - flag_issue() wrote to self.task_state, a different
+            # structure than self.orders, which is what grounding/listing
+            # actually reads. Write directly to the right place.
+            damage_words = ("stain", "damage", "damaged", "torn", "rip", "missing", "broken")
+            if any(w in lowered for w in damage_words):
+                order = self._order(order_id)
+                order["flagged"].append({"issue": user_text})
+                self._save_state()
+
         # Generic item mentions ("I need gloves", "need some detergent") -
         # tracked deterministically and re-injected every turn as ground
         # truth, not left for the model to recall from raw history. See the
@@ -501,17 +523,21 @@ class ConversationAgent:
                 # deliveries") accurately instead of guessing, while still
                 # being the one generating the actual sentence, not a template.
                 stop_descs = []
-                for oid in ground_ids:
+                for position, oid in enumerate(ground_ids, start=1):
                     o = self.orders.get(oid, {})
                     flagged = "; ".join(f.get("issue", "") for f in o.get("flagged", []))
                     notes = flagged or o.get("notes") or "none"
                     stop_descs.append(
-                        f"#{oid} {o.get('type')} at {o.get('time', 'no time')}: {o.get('customer')} at {o.get('address')}, "
-                        f"items: {o.get('items')}, status {o.get('status')}, notes: {notes}"
+                        f"stop {position} of {len(ground_ids)}, #{oid} {o.get('type')} at {o.get('time', 'no time')}: "
+                        f"{o.get('customer')} at {o.get('address')}, items: {o.get('items')}, "
+                        f"status {o.get('status')}, notes: {notes}"
                     )
                 route_note = (f"Real {'tomorrow' if is_tomorrow else 'today'}'s route data, "
                                f"{len(ground_ids)} stops: " + "; ".join(stop_descs) +
-                               ". This is ground truth - use it to answer, never guess or invent an order.")
+                               ". This is ground truth. Answer with the SPECIFIC fact they asked for "
+                               "(the time, the address, the item, the stop number) - don't just confirm "
+                               "vaguely. But never add a claim, concern, or caveat that isn't literally "
+                               "in the notes field above - if notes says 'none', there is nothing to flag.")
 
         context_note = None
         if order_note:

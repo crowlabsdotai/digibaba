@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Glasses Backbone</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#15181c; --text:#eef1f4; --sub:#9aa4ad;
+    --accent:#5ee3b0; --accent-dim:#24473a; --danger:#ff6b6b; --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  body{display:flex;flex-direction:column;}
+  header{padding:14px 18px 8px;}
+  header h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px;}
+  header p{margin:4px 0 0;font-size:12px;color:var(--sub);}
+  #stage{position:relative;flex:1;margin:10px 14px;border-radius:var(--radius);
+    overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;}
+  video{width:100%;height:100%;object-fit:cover;}
+  #overlay{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 18px;
+    background:linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,0));
+    font-size:14px;line-height:1.4;max-height:55%;overflow-y:auto;}
+  #overlay .heard{color:var(--sub);font-size:12px;margin-bottom:4px;}
+  #overlay .reply{color:var(--text);font-weight:500;}
+  #status{position:absolute;top:12px;left:12px;font-size:11px;padding:4px 9px;
+    border-radius:999px;background:rgba(0,0,0,.5);color:var(--sub);}
+  #status.live{color:var(--accent);}
+  footer{padding:10px 16px 26px;display:flex;gap:10px;align-items:center;justify-content:center;}
+  button{border:none;border-radius:999px;font-size:14px;font-weight:600;
+    padding:16px 0;flex:1;max-width:160px;color:#06110c;background:var(--accent);
+    transition:transform .08s ease;}
+  button:active{transform:scale(.96);}
+  button.secondary{background:var(--panel);color:var(--text);border:1px solid #2a2f35;}
+  button.recording{background:var(--danger);color:#fff;}
+  #setup{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:24px;gap:14px;text-align:center;z-index:10;}
+  #setup input{width:100%;max-width:320px;padding:12px 14px;border-radius:12px;border:1px solid #2a2f35;
+    background:var(--panel);color:var(--text);font-size:15px;}
+  #setup button{max-width:320px;width:100%;flex:none;}
+  #setup .hint{color:var(--sub);font-size:12px;max-width:320px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <h1 style="margin:0;">Smart Glasses Backbone</h1>
+  <p class="hint">All inference (LLM, VLM, STT, TTS) runs on your laptop — nothing goes to the cloud. Enter the laptop's address on your local WiFi.</p>
+  <input id="serverUrl" placeholder="http://192.168.x.x:8787" autocapitalize="off" autocomplete="off" />
+  <button id="connectBtn">Connect</button>
+  <p class="hint" id="setupError"></p>
+</div>
+
+<header class="hidden" id="mainHeader">
+  <h1>Smart Glasses Backbone</h1>
+  <p>Camera + mic stand in for the glasses — everything runs on your laptop.</p>
+</header>
+
+<div id="stage" class="hidden">
+  <span id="status">idle</span>
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="overlay">
+    <div class="heard" id="heardText"></div>
+    <div class="reply" id="replyText">Tap "Ask about this" and speak, or "Talk" for a plain voice chat.</div>
+  </div>
+</div>
+
+<footer class="hidden" id="controls">
+  <button class="secondary" id="talkBtn">Talk</button>
+  <button id="seeBtn">Ask about this</button>
+</footer>
+
+<audio id="player" class="hidden"></audio>
+
+<script>
+let SERVER = localStorage.getItem("sg_server") || "";
+const $ = (id) => document.getElementById(id);
+
+async function connect(url) {
+  url = url.trim().replace(/\/$/, "");
+  $("setupError").textContent = "Connecting...";
+  try {
+    const r = await fetch(url + "/health", { cache: "no-store" });
+    const j = await r.json();
+    if (!j.ok) throw new Error("bad response");
+    SERVER = url;
+    localStorage.setItem("sg_server", url);
+    $("setup").classList.add("hidden");
+    $("mainHeader").classList.remove("hidden");
+    $("stage").classList.remove("hidden");
+    $("controls").classList.remove("hidden");
+    await startCamera();
+  } catch (e) {
+    $("setupError").textContent = "Couldn't reach " + url + " — check WiFi + address (" + e.message + ")";
+  }
+}
+
+$("connectBtn").onclick = () => connect($("serverUrl").value || SERVER);
+if (SERVER) { $("serverUrl").value = SERVER; }
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" }, audio: false
+    });
+    $("cam").srcObject = stream;
+  } catch (e) {
+    setStatus("no camera: " + e.message);
+  }
+}
+
+function setStatus(text, live) {
+  const el = $("status");
+  el.textContent = text;
+  el.classList.toggle("live", !!live);
+}
+
+function grabFrame() {
+  const video = $("cam");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+}
+
+let mediaRecorder, chunks = [];
+
+async function recordAudio(ms) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        resolve(new Blob(chunks, { type: "audio/webm" }));
+      };
+      mediaRecorder.start();
+      setTimeout(() => mediaRecorder.stop(), ms);
+    } catch (e) { reject(e); }
+  });
+}
+
+function playReplyHeaders(resp) {
+  const heard = resp.headers.get("X-Heard");
+  const reply = resp.headers.get("X-Reply");
+  const ms = resp.headers.get("X-Ms");
+  if (heard) $("heardText").textContent = "you: " + atob(heard);
+  if (reply) $("replyText").textContent = atob(reply);
+  if (ms) setStatus(ms + "ms");
+}
+
+async function playAudioBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  const player = $("player");
+  player.src = url;
+  await player.play();
+}
+
+$("talkBtn").onclick = async () => {
+  if (!SERVER) return;
+  setStatus("listening...", true);
+  $("talkBtn").classList.add("recording");
+  try {
+    const blob = await recordAudio(4000);
+    setStatus("thinking...", true);
+    const fd = new FormData();
+    fd.append("audio", blob, "voice.webm");
+    const resp = await fetch(SERVER + "/voice", { method: "POST", body: fd });
+    playReplyHeaders(resp);
+    const audioBlob = await resp.blob();
+    setStatus("speaking...", true);
+    await playAudioBlob(audioBlob);
+    setStatus("idle");
+  } catch (e) {
+    setStatus("error: " + e.message);
+  } finally {
+    $("talkBtn").classList.remove("recording");
+  }
+};
+
+$("seeBtn").onclick = async () => {
+  if (!SERVER) return;
+  setStatus("listening...", true);
+  $("seeBtn").classList.add("recording");
+  try {
+    const [imgBlob, audioBlob] = await Promise.all([grabFrame(), recordAudio(4000)]);
+    setStatus("thinking...", true);
+    const fd = new FormData();
+    fd.append("image", imgBlob, "frame.jpg");
+    fd.append("audio", audioBlob, "voice.webm");
+    const resp = await fetch(SERVER + "/see", { method: "POST", body: fd });
+    playReplyHeaders(resp);
+    const outBlob = await resp.blob();
+    setStatus("speaking...", true);
+    await playAudioBlob(outBlob);
+    setStatus("idle");
+  } catch (e) {
+    setStatus("error: " + e.message);
+  } finally {
+    $("seeBtn").classList.remove("recording");
+  }
+};
+
+if (SERVER) { connect(SERVER); }
+</script>
+</body>
+</html>

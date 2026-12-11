@@ -7,7 +7,7 @@ workspace "Ava - private city companion" "Hackathon architecture: phone senses, 
             phone = container "Ava PWA" "Yew client with Tauri packaging. Planned features: microphone, speaker, GPS, on-demand camera, captions, backend state, and route UI." "Rust / Yew 0.23 (CSR) / WebAssembly / Trunk / Tauri 2"
             server = container "Ava server" "Serves the PWA and signalling; orchestrates voice turns, tool calls, location, camera requests, and live navigation." "Python / FastAPI / Pipecat"
             stt = container "Speech recognition" "Transcribes speech locally; smaller Whisper model is the latency fallback." "mlx-whisper large-v3-turbo"
-            llm = container "Reasoning and vision" "One local model handles conversation, camera frames, and tool selection. Runs natively for Metal acceleration." "Ollama / Qwen3-VL-8B-Instruct Q4"
+            llm = container "Reasoning and vision" "Qwen runs locally inside an Ollama Docker container; handles conversation, camera frames, and tool selection." "Ollama / Qwen3-VL-8B-Instruct Q4 / Docker"
             tts = container "Voice synthesis" "Generates short English spoken replies locally." "Kokoro 82M"
             search = container "Web search" "Self-hosted search proxy; forwards queries to public search engines." "SearXNG / Docker"
             routing = container "Walking routes" "Calculates foot routes using the local Berlin OSM extract." "GraphHopper / Docker"
@@ -22,27 +22,34 @@ workspace "Ava - private city companion" "Hackathon architecture: phone senses, 
         server -> llm "Sends conversation, tool results, and requested camera frames" "Local API :11434"
         server -> tts "Synthesizes spoken replies" "In-process"
         server -> search "web_search: retrieves top search results" "HTTP / JSON :8888"
-        server -> web "read_page: fetches selected pages" "HTTPS via phone mobile data"
-        search -> web "Queries public search engines" "HTTPS via phone mobile data"
+        server -> web "read_page: fetches selected pages" "HTTPS via router internet uplink"
+        search -> web "Queries public search engines" "HTTPS via router internet uplink"
         server -> places "where_am_i / find_nearby: resolves local places and addresses" "HTTP / JSON :8080"
         server -> routing "directions: calculates walking routes" "HTTP / JSON :8989"
 
         deploymentEnvironment "Hackathon demo" {
-            deploymentNode "Phone" "Browser and mobile hotspot; mobile data supplies internet access." "iOS / Android" {
-                containerInstance phone
-            }
-            deploymentNode "Backpack laptop" "Connected to the phone hotspot over Wi-Fi. All AI inference stays here." "MacBook Pro M4 Pro / 24 GB / macOS" {
-                deploymentNode "Native processes" "Server and models run locally; STT and TTS are in-process libraries." "Python / Ollama / Metal" {
-                    containerInstance server
-                    containerInstance stt
-                    containerInstance llm
-                    containerInstance tts
+            network = deploymentNode "Local network" "PWA device and backend host share a router. Inference stays on the backend host." "LAN" {
+                router = infrastructureNode "Router" "Connects the PWA device and backend host; optional internet uplink for web tools." "Wi-Fi / Ethernet router"
+                phoneNode = deploymentNode "PWA device" "Phone running the Ava PWA, connected to the router." "iOS / Android browser" {
+                    pwaInstance = containerInstance phone
                 }
-                deploymentNode "Docker services" "Local Berlin map services and search proxy." "Docker Desktop" {
-                    containerInstance search
-                    containerInstance routing
-                    containerInstance places
+                backendNode = deploymentNode "Backend host" "Local laptop connected to the router; runs the backend, AI, and maps." "MacBook Pro M4 Pro / 24 GB / macOS" {
+                    deploymentNode "Native processes" "Server with in-process speech recognition and synthesis." "Python / FastAPI / Pipecat" {
+                        backendInstance = containerInstance server
+                        containerInstance stt
+                        containerInstance tts
+                    }
+                    deploymentNode "Docker services" "Local inference, Berlin map services, and search proxy." "Docker Desktop" {
+                        deploymentNode "Ollama container" "Runs Qwen locally. No cloud LLM API." "Docker / ollama/ollama" {
+                            ollamaInstance = containerInstance llm
+                        }
+                        containerInstance search
+                        containerInstance routing
+                        containerInstance places
+                    }
                 }
+                pwaInstance -> router "Connects to the local network" "Wi-Fi"
+                backendInstance -> router "Connects to the local network" "Wi-Fi / Ethernet"
             }
         }
     }
@@ -69,10 +76,18 @@ workspace "Ava - private city companion" "Hackathon architecture: phone senses, 
             include *
             autoLayout lr
         }
+        deployment ava "Hackathon demo" "LocalLLMDeployment" "Router connections and local Qwen inference inside an Ollama Docker container." {
+            include pwaInstance backendInstance ollamaInstance router
+            autoLayout lr
+        }
         styles {
             element "Element" {
                 color #ffffff
                 background #2563eb
+            }
+            element "Infrastructure Node" {
+                shape Hexagon
+                background #0f766e
             }
             element "Person" {
                 shape Person

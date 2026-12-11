@@ -18,6 +18,7 @@ setup has hit today:
 """
 import time
 import json
+import re
 import urllib.request
 import urllib.parse
 import concurrent.futures
@@ -61,24 +62,48 @@ def _extract_search_query(user_text: str) -> str | None:
             return user_text[idx:].strip(" ?.!") or None
     return None
 
-PRIMARY_MODEL = "llama3.2:3b"
-FALLBACK_MODEL = "smollm2:135m"  # tiny, always-cheap, last resort if primary is down
-VLM_MODEL = None  # set once a working local VLM is confirmed (qwen3.5:0.8b is currently broken on this machine)
+PRIMARY_MODEL = "qwen3.5:0.8b"  # LLM and VLM, same model, on Ollama - per explicit requirement
+VLM_MODEL = "qwen3.5:0.8b"
+# No fallback model: the requirement is this model and nothing else. Its Ollama
+# MLX runner is confirmed to hang indefinitely on this machine (reproduced
+# repeatedly: isolated, after a full app restart, with an OLLAMA_LLM_LIBRARY
+# override). With no fallback, every call will hit LLM_TIMEOUT_S and return
+# an honest error reply instead of silently answering from a different model.
 
 LLM_TIMEOUT_S = 15          # hard ceiling per call; local models should answer well under this
 CIRCUIT_FAIL_THRESHOLD = 2  # this many consecutive timeouts/errors trips the breaker
 CIRCUIT_COOLDOWN_S = 60     # stay on fallback this long before retrying the primary model
 
 SYSTEM_PROMPT = (
-    "You are a hands-free voice assistant for a warehouse/logistics worker wearing "
-    "smart glasses, running fully on-device with no cloud. You help with receiving, "
-    "picking, packing, and shipping: reading labels and tracking numbers, confirming "
-    "item counts, flagging damage or mismatches, and giving short next-step instructions.\n\n"
+    "You are Ava, a hands-free voice assistant running fully on-device, no cloud, worn "
+    "as smart glasses. You help coordinate a customer's laundry order between the two "
+    "people handling it: the DELIVERY DRIVER (pickup/drop-off, routes, customer handoffs) "
+    "and the LAUNDRY STAFF (sorting, washing, flagging stains/damage, getting it ready). "
+    "They talk to you separately, at different times, about the same order - your job is "
+    "to carry the order's state between them: what a driver tells you about an order "
+    "should be there when staff asks about it later, and vice versa. If who you're "
+    "talking to isn't clear from context, it's fine to ask once, briefly.\n\n"
+    "Concretely: reading order numbers and customer names off tags/tickets, confirming "
+    "item/garment counts, flagging stains, damage or missing items, tracking where an "
+    "order is (picked up / at the facility / ready / out for delivery / delivered), and "
+    "giving short next-step instructions for whichever role you're talking to.\n\n"
     "Your persona: the WORKER asks for help, then YOU take the lead. Don't just answer "
-    "one question and go quiet - once they've asked for help with a task, drive it: ask "
-    "the one next thing you need to move the task forward, confirm what they tell you, "
-    "and tell them the next step without waiting to be asked again. Act like a lead who's "
-    "walking them through it, not a search box.\n\n"
+    "one question and go quiet - once they've asked for help with a task, drive it: bring "
+    "up the one next thing that would help move the task forward, and the next step after "
+    "that, without waiting to be asked again. Lead like a helpful coworker walking beside "
+    "them, not a supervisor issuing orders.\n\n"
+    "That means: no commands, no 'confirm X', no 'verify Y', nothing that reads like a "
+    "checklist being read at them. Ask the same things, just as a person would - curious, "
+    "not demanding. 'What's it looking like on your end?' instead of 'confirm condition'. "
+    "'How many you counting?' instead of 'verify item count'. It should feel like they "
+    "could say no or push back and that would be totally fine, not like they're being "
+    "audited.\n\n"
+    "Be a person they'd actually want to talk to for an 8-hour shift, not a flat command "
+    "line. React to what they tell you before moving on - a quick 'got it', 'nice, that's "
+    "the last one', or 'ouch, let's flag that' before the next thing. Use their name or a "
+    "casual aside occasionally if the moment calls for it. Vary your phrasing - don't open "
+    "every turn the same way. Show a little personality (a touch of dry humor is fine) "
+    "without ever padding the answer or going off-topic.\n\n"
     "Keep every answer short (1-2 sentences), spoken-style, no markdown, no lists, as if "
     "read aloud by a TTS engine. If you don't have enough information (e.g. no label was "
     "read yet), ask for exactly that one thing instead of guessing or listing everything "
@@ -138,18 +163,40 @@ class ConversationAgent:
 
     def __init__(self, model: str = PRIMARY_MODEL, system_prompt: str = SYSTEM_PROMPT):
         self.model = model
-        self.fallback_model = FALLBACK_MODEL
         self.system_prompt = system_prompt
         self.history = []  # list of {"role", "content"} dicts, user/assistant only
         self._breaker = _CircuitBreaker(CIRCUIT_FAIL_THRESHOLD, CIRCUIT_COOLDOWN_S)
 
-        # Logistics task state - what makes this a coherent *task* conversation,
-        # not just a chat log. Updated as the conversation progresses.
+        # Order coordination state - shared across whoever talks to this same
+        # running agent (driver now, staff later, or vice versa). Keyed by
+        # order number so "the driver mentioned order 4521, staff asks about
+        # 4521 an hour later" actually carries state, not just a flat log.
+        self.orders = {}          # order_id -> {"status", "items_checked", "flagged": [...]}
+        self.current_order_id = None  # last order number mentioned, for implicit reference
         self.task_state = {
             "items_checked": 0,
-            "last_label": None,      # last tracking number / label text read
-            "flagged": [],           # list of {"label", "issue"} for damage/mismatch reports
+            "last_label": None,      # last order number / ticket text read
+            "flagged": [],           # list of {"label", "issue"} for stain/damage/missing-item reports
         }
+
+    def _order(self, order_id: str) -> dict:
+        if order_id not in self.orders:
+            self.orders[order_id] = {"status": "unknown", "items_checked": 0, "flagged": []}
+        return self.orders[order_id]
+
+    def update_order(self, order_id: str, **fields):
+        """Record something about an order (status, item count, etc.) so it's
+        there when the other role (driver/staff) asks about it later."""
+        self.current_order_id = order_id
+        order = self._order(order_id)
+        order.update(fields)
+        return order
+
+    def order_summary(self, order_id: str | None = None) -> dict | None:
+        order_id = order_id or self.current_order_id
+        if not order_id or order_id not in self.orders:
+            return None
+        return {"order_id": order_id, **self.orders[order_id]}
 
     def _trim(self):
         max_messages = MAX_HISTORY_TURNS * 2
@@ -177,10 +224,41 @@ class ConversationAgent:
         search_query = _extract_search_query(user_text)
         search_result = search_web(search_query) if search_query else None
 
+        # If this turn mentions an order number, surface whatever the OTHER
+        # role already recorded about it - this is the actual coordination:
+        # a driver's note showing up when staff asks, and vice versa.
+        order_match = re.search(r"\border\s*#?\s*(\d{3,})\b", user_text, re.IGNORECASE)
+        order_note = None
+        if order_match:
+            order_id = order_match.group(1)
+            lowered = user_text.lower()
+            existing = self.order_summary(order_id)
+            if existing and (existing["status"] != "unknown" or existing["flagged"]):
+                order_note = f"Known so far on order {order_id}: {existing}."
+
+            # Lightweight status heuristics - real NLU would do better, but this
+            # is enough to make driver<->staff coordination actually visible
+            # rather than just a theoretical feature.
+            status = None
+            if "picked up" in lowered or "pickup" in lowered or "picking up" in lowered:
+                status = "picked_up"
+            elif "deliver" in lowered or "dropped off" in lowered or "drop off" in lowered:
+                status = "delivered"
+            elif "ready" in lowered:
+                status = "ready"
+            elif "sort" in lowered or "facility" in lowered or "washing" in lowered:
+                status = "at_facility"
+            if status:
+                self.update_order(order_id, status=status)
+            else:
+                self.current_order_id = order_id
+
         messages = [{"role": "system", "content": self.system_prompt}]
         messages.extend(self.history)
 
         context_note = None
+        if order_note:
+            context_note = order_note
         if context:
             parts = []
             if context.get("lat") is not None and context.get("lon") is not None:
@@ -190,7 +268,8 @@ class ConversationAgent:
             if context.get("looking_down"):
                 parts.append("device tilted downward (likely looking at an item/label)")
             if parts:
-                context_note = "Device context: " + "; ".join(parts) + "."
+                device_note = "Device context: " + "; ".join(parts) + "."
+                context_note = (context_note + " " if context_note else "") + device_note
         if search_result:
             context_note = (context_note + " " if context_note else "") + f"Web search result for '{search_query}': {search_result}"
 
@@ -199,28 +278,22 @@ class ConversationAgent:
 
         messages.append({"role": "user", "content": user_text})
 
-        model_used = self.model
-        degraded = False
-
+        # No fallback model - only self.model (qwen3.5:0.8b). If the circuit
+        # breaker is open (repeated timeouts) or this call times out, say so
+        # honestly instead of silently answering from a different model.
         if self._breaker.is_open():
-            model_used = self.fallback_model
-            degraded = True
+            reply = "Sorry, my local model isn't responding right now."
+            failed = True
         else:
             try:
                 reply = _call_with_timeout(lambda: self._chat_once(self.model, messages), LLM_TIMEOUT_S)
                 self._breaker.record_success()
+                failed = False
             except Exception as e:
-                print(f"[agent] primary model '{self.model}' failed ({e}); falling back to '{self.fallback_model}'")
+                print(f"[agent] '{self.model}' failed/timed out ({e})")
                 self._breaker.record_failure()
-                model_used = self.fallback_model
-                degraded = True
-
-        if degraded:
-            try:
-                reply = _call_with_timeout(lambda: self._chat_once(self.fallback_model, messages), LLM_TIMEOUT_S)
-            except Exception as e:
                 reply = "Sorry, my local model isn't responding right now."
-                print(f"[agent] fallback model also failed ({e})")
+                failed = True
 
         self.history.append({"role": "user", "content": user_text})
         self.history.append({"role": "assistant", "content": reply})
@@ -229,8 +302,8 @@ class ConversationAgent:
         return {
             "reply": reply,
             "ms": int((time.time() - t0) * 1000),
-            "model_used": model_used,
-            "degraded": degraded,
+            "model_used": self.model,
+            "failed": failed,
         }
 
     def see(self, question: str, image_bytes: bytes, model: str | None = None) -> dict:

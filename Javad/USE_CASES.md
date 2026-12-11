@@ -2,6 +2,8 @@
 
 **Owner:** Javad · **Status:** v0.1 draft · **Test set:** [evals/scenarios.yaml](evals/scenarios.yaml)
 
+> Beyond the hackathon: the same core for **delivery drivers**, **factory workers** and **smart glasses**. See [EXTENDED_USE_CASES.md](EXTENDED_USE_CASES.md).
+
 This document defines **what Ava must handle**: who uses her, what they ask, which tools she uses, how she should answer, and what she must never do. The server (Amin) uses it to build the agent and persona. The PWA team uses it for UI states and the screens. The pitch uses it for the demo story. The test set turns every scenario here into a test that can be run against the agent.
 
 Tools referenced below are the ones in [docs/CONTRACT.md](../docs/CONTRACT.md) §4: `where_am_i`, `find_nearby`, `directions`, `stop_navigation`, `web_search`, `read_page`, `look`. Anything else is marked **GAP** and listed in §7.

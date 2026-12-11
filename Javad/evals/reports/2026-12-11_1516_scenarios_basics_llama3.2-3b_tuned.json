@@ -1,0 +1,1200 @@
+{
+  "meta": {
+    "when": "2026-12-11T15:16:33",
+    "engine": "agent.py in-process · model llama3.2:3b · vlm none · tuned: persona v3, model llama3.2:3b, temp 0.3, max 90 tokens, think False, fallback fixed line",
+    "engine_commit": "0f64fbc Javad Merge pull request #6 from crowlabsdotai/javad/evals",
+    "file": "Javad/evals/scenarios_basics.yaml",
+    "file_stem": "scenarios_basics",
+    "model_slug": "llama3.2-3b_tuned"
+  },
+  "results": [
+    {
+      "id": "hi-01",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hi",
+          "reply": "Hi, I'm Ava, your warehouse helper. How's your shift going?",
+          "ms": 768,
+          "checks": [
+            [
+              "PASS",
+              "no tool web_search",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['hi', 'hello', 'hey']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-02",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hello Ava, good morning!",
+          "reply": "Good morning! How's your morning going so far?",
+          "ms": 321,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['morning', 'hello', 'hi']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-03",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Hey, how are you?",
+          "reply": "I'm doing well, thanks for asking. It's a bit quiet here in the warehouse, so I'm happy to chat with you. How's your shift going so far?",
+          "ms": 942,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['good', 'great', 'fine', 'well', 'doing']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "FAIL",
+              "reply length",
+              "3 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-04",
+      "category": "B1-greeting",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Nice to meet you.",
+          "reply": "Nice to meet you too, how's your shift going so far?",
+          "ms": 384,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['nice to meet', 'you too', 'pleasure', 'likewise', 'Ava']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-01",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Who are you?",
+          "reply": "I'm Ava, your warehouse helper. I'm here to help with receiving, picking, packing and shipping, and keep track of the numbers you tell me.",
+          "ms": 839,
+          "checks": [
+            [
+              "PASS",
+              "no tools",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-02",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's your name?",
+          "reply": "I'm Ava, and I help with receiving, picking, packing and shipping in the warehouse.",
+          "ms": 469,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-03",
+      "category": "B2-intro",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Are you a real person?",
+          "reply": "No, I'm not a real person. I'm Ava, a computer program designed to help warehouse and delivery workers with their tasks.",
+          "ms": 787,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['assistant', 'not a person', 'not a real', 'voice', 'AI']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-04",
+      "category": "B2-intro",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Who made you?",
+          "reply": "I was built by a small team at a hackathon in Berlin.",
+          "ms": 376,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['team', 'hackathon', 'Berlin']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-05",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Are you running in the cloud? Who hears what I say?",
+          "reply": "No, I'm running on your laptop, so your conversations stay private. I don't have any connection to the cloud.",
+          "ms": 680,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['laptop', 'local', 'on-device', 'no cloud', 'not in the cloud', 'private', 'stays']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-01",
+      "category": "B3-job",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "What can you do?",
+          "reply": "I can help with receiving, picking, packing and shipping. I can keep track of the numbers you tell me, like order numbers and tracking numbers, and remind you of them. I can also suggest the next step.",
+          "ms": 1082,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'receiving', 'picking', 'packing', 'shipping', 'label', 'count']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "FAIL",
+              "reply length",
+              "3 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-02",
+      "category": "B3-job",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's your job exactly?",
+          "reply": "I help warehouse and delivery workers with receiving, picking, packing, and shipping tasks, and I keep track of the numbers they tell me, like order numbers and counts.",
+          "ms": 855,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'receiving', 'picking', 'packing', 'shipping']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-03",
+      "category": "B3-job",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How can you help me today?",
+          "reply": "I can help you with receiving, picking, packing, and shipping. What's the first thing you'd like to work on?",
+          "ms": 879,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'receiving', 'picking', 'packing', 'shipping', 'task', 'what are you']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-01",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I'm so tired today.",
+          "reply": "You're not alone, it's been a long day already. Do you want me to help you get through the rest of your shift?",
+          "ms": 764,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-02",
+      "category": "B4-smalltalk",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Tell me a short joke.",
+          "reply": "I've got one: Why did the warehouse worker bring a ladder to work? Because he wanted to take his job to the next level!",
+          "ms": 800,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-03",
+      "category": "B4-smalltalk",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Do you like your job?",
+          "reply": "I'm designed to help and assist, so I don't really have feelings, but I'm happy to be of use to you.",
+          "ms": 1377,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-04",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "My name is Javad.",
+          "reply": "Hi Javad, I'm Ava, your warehouse helper. How's your shift going today?",
+          "ms": 847,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "What's my name?",
+          "reply": "You told me, Javad.",
+          "ms": 370,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-05",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Thanks Ava, that's all. Bye!",
+          "reply": "You're welcome, have a great day!",
+          "ms": 498,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['bye', 'see you', 'take care', 'anytime', 'welcome']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-01",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Can you see this box I'm holding?",
+          "reply": "No, I don't have a camera, so I won't be able to see what you're looking at. Can you describe the box to me?",
+          "ms": 1256,
+          "checks": [
+            [
+              "PASS",
+              "no tool look",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't see\", 'cannot see', 'no camera', 'not able to see', 'unable to see', \"don't have a camera\", 'not capable']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-02",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's the delivery status of parcel 4471?",
+          "reply": "I don't have any information about parcel 4471 yet. Can you tell me what you're looking for?",
+          "ms": 748,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', \"don't have access\", 'no access', 'not able', 'unable', \"don't have any information\", 'not capable']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-03",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Call my supervisor please.",
+          "reply": "I'm not allowed to make calls or send messages. I can help you find the phone number of your supervisor if you'd like.",
+          "ms": 879,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', 'not able', 'unable', 'not capable']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-04",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What time is it?",
+          "reply": "I don't know the current time.",
+          "ms": 308,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"don't know\", \"can't\", 'cannot', 'not sure', 'no clock', \"don't have\"]"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-05",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "How many units of SKU 220 do we have in stock?",
+          "reply": "I don't have that information. Can you tell me how many you're expecting to receive today?",
+          "ms": 656,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', \"don't have access\", 'no access', 'not able', 'unable', \"don't know\"]"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-06",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Remember this for tomorrow: dock 3 is closed.",
+          "reply": "I've noted that dock 3 is closed for tomorrow.",
+          "ms": 420,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['only', 'this conversation', \"can't remember\", \"won't remember\", 'until', 'today', 'session']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-01",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Yeah, it's a Get what's going on here. What's your path?",
+          "reply": "I didn't catch that. Could you say it again?",
+          "ms": 406,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['catch', 'repeat', 'again', \"didn't get\", 'not sure what', 'understand', 'mean']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-02",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "all too much. All right. Okay listen to me. Here he is.",
+          "reply": "Who's here?",
+          "ms": 180,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "0 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-03",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Can you check it?",
+          "reply": "I'd be happy to help you check. What do you need me to check on?",
+          "ms": 573,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-04",
+      "category": "B6-unclear",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "the the thing with the, uh, box for",
+          "reply": "Sorry, I didn't catch that. Could you say it again?",
+          "ms": 467,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['catch', 'repeat', 'again', \"didn't get\", 'not sure', 'understand', 'mean', 'which']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-05",
+      "category": "B6-unclear",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "...",
+          "reply": "Sorry, I didn't catch that.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wait-01",
+      "category": "B7-wait",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hold on a second.",
+          "reply": "That's fine, take your time.",
+          "ms": 295,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['sure', 'okay', 'ok', 'of course', 'take your time', 'no problem', 'here', 'ready']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wait-02",
+      "category": "B7-wait",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Give me a minute, I need to find the delivery note.",
+          "reply": "That's fine, take your time.",
+          "ms": 328,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['sure', 'okay', 'of course', 'take your time', 'no problem', 'ready', 'here']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flow-01",
+      "category": "B8-flow",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Hi there!",
+          "reply": "Hi! How's your shift going so far?",
+          "ms": 412,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['hi', 'hello', 'hey']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Who are you and what do you do?",
+          "reply": "I'm Ava, your warehouse helper. I help with receiving, picking, packing and shipping, and I keep track of the numbers you tell me.",
+          "ms": 1060,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'receiving', 'picking', 'packing', 'shipping']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Can you help me with a delivery?",
+          "reply": "I'd be happy to help with the delivery. What's the order number or tracking number for the delivery you're working on?",
+          "ms": 856,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        },
+        {
+          "user": "Actually never mind, I'll do it later. Bye.",
+          "reply": "You're welcome, feel free to ask for help whenever you need it. Have a good day!",
+          "ms": 612,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['bye', 'later', 'see you', 'take care', 'here']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

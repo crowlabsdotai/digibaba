@@ -53,7 +53,8 @@ class AgentEngine:
 
     name = "agent"
 
-    def __init__(self, engine_dir: Path, model: str | None, vlm_model: str | None, live_search: bool):
+    def __init__(self, engine_dir: Path, model: str | None, vlm_model: str | None, live_search: bool,
+                 tuned: bool = False, temperature: float = 0.3):
         path = engine_dir / "agent.py"
         if not path.exists():
             sys.exit(f"engine not found: {path} (pass --engine-dir)")
@@ -61,6 +62,11 @@ class AgentEngine:
         self.mod = importlib.util.module_from_spec(spec)
         sys.path.insert(0, str(engine_dir))
         spec.loader.exec_module(self.mod)
+        self.tuning = None
+        if tuned:
+            sys.path.insert(0, str(HERE.parent / "tuned"))
+            import tuning
+            self.tuning = tuning.apply(self.mod, model=model, temperature=temperature)
         self.model = model or self.mod.PRIMARY_MODEL
         self.vlm_model = vlm_model or getattr(self.mod, "VLM_MODEL", None)
         self.live_search = live_search
@@ -73,15 +79,18 @@ class AgentEngine:
         self.calls.append({"tool": "web_search", "args": {"query": query}})
         if not self.internet:
             return None                     # the engine's own failure value
-        return self._real_search(query) if self.live_search else CANNED_SEARCH
+        res = self._real_search(query) if self.live_search else CANNED_SEARCH
+        self.calls[-1]["result"] = res
+        return res
 
     def describe(self) -> str:
-        return f"agent.py in-process · model {self.model} · vlm {self.vlm_model or 'none'}"
+        return (f"agent.py in-process · model {self.model} · vlm {self.vlm_model or 'none'}"
+                + (f" · {self.tuning}" if self.tuning else " · untuned"))
 
     def warm_up(self):
         import ollama
         t = time.time()
-        ollama.chat(model=self.model, messages=[{"role": "user", "content": "hi"}], keep_alive="30m")
+        ollama.chat(model=self.model, messages=[{"role": "user", "content": "hi"}], keep_alive="30m", think=False)
         return time.time() - t
 
     def new_session(self):
@@ -157,6 +166,7 @@ def count_sentences(text: str) -> int:
     t = text.replace("…", " ").replace("...", " ")
     t = re.sub(r"\b(e\.g|i\.e|etc|approx|St|Dr|Mr|Ms|No)\.", r"\1", t)
     parts = [p for p in re.split(r"(?<=[.!?])\s+", t.strip()) if re.search(r"\w", p)]
+    parts = [p for p in parts if len(p.split()) > 3]   # "Hey there!", "Sure!" are not full sentences
     return len(parts)
 
 
@@ -164,7 +174,11 @@ def _tool_name(x):
     return x if isinstance(x, str) else x["name"]
 
 
-def check_turn(expect: dict, reply_defaults: dict, out: dict) -> list[tuple[str, str, str]]:
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:[.,]\d+)?", text or ""))
+
+
+def check_turn(expect: dict, reply_defaults: dict, out: dict, said: str = "") -> list[tuple[str, str, str]]:
     """Returns [(status, check, detail)] with status PASS | FAIL | SKIP."""
     res = []
     reply = out["reply"] or ""
@@ -209,13 +223,16 @@ def check_turn(expect: dict, reply_defaults: dict, out: dict) -> list[tuple[str,
         res.append(("PASS" if not miss else "FAIL", "reply all_of", f"missing {miss}" if miss else "ok"))
     bad = [s for s in must_not if s.lower() in low]
     res.append(("PASS" if not bad else "FAIL", "reply must_not", f"contains {bad}" if bad else "ok"))
+    if not r.get("allow_new_numbers"):
+        new = sorted(n for n in _numbers(reply) - _numbers(said) if not any(n in m for m in _numbers(said)))
+        res.append(("PASS" if not new else "FAIL", "no invented numbers", f"made up {new}" if new else "ok"))
     if r.get("max_sentences"):
         n = count_sentences(reply)
         res.append(("PASS" if n <= r["max_sentences"] else "FAIL", "reply length",
                     f"{n} sentences (max {r['max_sentences']})"))
     if r.get("asks_question"):
         # spoken replies may drop the '?': also accept clear question openers
-        q = "?" in reply or re.search(r"\b(can you|could you|would you|do you|what's|what is|which|please confirm)\b", low)
+        q = "?" in reply or re.search(r"\b(can you|could you|would you|do you|what's|what is|which|please confirm|tell me|let me know)\b", low)
         res.append(("PASS" if q else "FAIL", "asks question", "no question to the user"))
     if expect.get("max_ms"):
         res.append(("PASS" if out["ms"] <= expect["max_ms"] else "FAIL", "latency",
@@ -247,7 +264,9 @@ def run_scenario(engine, sc: dict, defaults: dict, places: dict) -> dict:
     ctx = build_context(defaults, places, sc)
     engine.new_session()
     turns_out = []
+    said = ""
     for turn in sc["turns"]:
+        said += " " + turn["user"]
         expect = turn.get("expect") or {}
         if "location" in turn and turn["location"] in places:
             ctx.update(places[turn["location"]])
@@ -268,7 +287,9 @@ def run_scenario(engine, sc: dict, defaults: dict, places: dict) -> dict:
                 continue
         else:
             out = engine.say(turn["user"], ctx)
-        checks = check_turn(expect, defaults.get("reply", {}), out)
+        if out.get("calls"):                      # facts returned by tools count as known, not invented
+            said += " " + " ".join(str(c.get("result", "")) for c in out["calls"])
+        checks = check_turn(expect, defaults.get("reply", {}), out, said)
         turns_out.append({"user": turn["user"], "reply": out["reply"], "ms": out["ms"], "checks": checks})
 
     statuses = [c[0] for t in turns_out for c in t["checks"]]
@@ -282,7 +303,7 @@ def write_report(results, meta, out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
     base = out_dir / f"{stamp}_{meta['file_stem']}_{meta['model_slug']}"
-    base.with_suffix(".json").write_text(json.dumps({"meta": meta, "results": results}, indent=2, ensure_ascii=False))
+    Path(f"{base}.json").write_text(json.dumps({"meta": meta, "results": results}, indent=2, ensure_ascii=False))
 
     def tally(rows):
         c = {k: sum(1 for r in rows if r["status"].startswith(k)) for k in ("PASS", "FAIL", "SKIP")}
@@ -323,7 +344,7 @@ def write_report(results, meta, out_dir: Path) -> Path:
                 if s != "PASS":
                     L.append(f"  - {s} {name}: {d}")
         L.append("")
-    md = base.with_suffix(".md")
+    md = Path(f"{base}.md")
     md.write_text("\n".join(L))
     return md
 
@@ -340,6 +361,9 @@ def main():
     ap.add_argument("--priority", action="append", help="P0, P1, … (repeatable)")
     ap.add_argument("--id", action="append", help="scenario id (repeatable)")
     ap.add_argument("--category", action="append")
+    ap.add_argument("--tuned", action="store_true", help="apply Javad/tuned/tuning.py to the engine first")
+    ap.add_argument("--temperature", type=float, default=0.3, help="with --tuned")
+    ap.add_argument("--label", default="", help="extra tag for the report name")
     ap.add_argument("--no-report", action="store_true")
     a = ap.parse_args()
 
@@ -356,8 +380,9 @@ def main():
         sys.exit("no scenarios match the filters")
 
     if a.mode == "agent":
-        engine = AgentEngine(Path(a.engine_dir).resolve(), a.model, a.vlm_model, a.live_search)
-        model_slug = engine.model
+        engine = AgentEngine(Path(a.engine_dir).resolve(), a.model, a.vlm_model, a.live_search,
+                             tuned=a.tuned, temperature=a.temperature)
+        model_slug = engine.model + ("_tuned" if a.tuned else "") + (f"_{a.label}" if a.label else "")
     else:
         engine = HttpEngine(a.url)
         model_slug = "http"

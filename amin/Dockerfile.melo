@@ -1,0 +1,23 @@
+# MeloTTS worker: needs Python 3.9 (pins transformers==4.27.4), so it lives in
+# its own image, separate from the main server.
+FROM python:3.9-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HUB_DISABLE_XET=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      git build-essential mecab libmecab-dev mecab-ipadic-utf8 curl \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+      "git+https://github.com/myshell-ai/MeloTTS.git" \
+ && python -m unidic download
+
+WORKDIR /app
+COPY melo_worker.py docker/download_models.py ./
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=10 \
+  CMD curl -fsS http://localhost:8788/health || exit 1
+CMD ["python", "melo_worker.py"]

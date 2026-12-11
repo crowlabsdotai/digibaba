@@ -1,0 +1,54 @@
+# Ava voice server in Docker, without modifying the Python code.
+#
+# Ollama runs natively on the Mac for Metal GPU access:
+#   ollama serve && ollama pull llama3.2:3b
+#
+# `boot` downloads all models once into ./models (bind mount, git-ignored);
+# melo and server then start fully offline from that mount.
+#
+# server.py calls MeloTTS at a hardcoded http://127.0.0.1:8788 and
+# melo_worker.py binds to 127.0.0.1, so the server shares melo's network
+# namespace (network_mode: service:melo). Ports are therefore published on melo.
+name: ava-server
+
+x-models: &models
+  # server.py checks ~/.cache/huggingface directly, so mount at root's default
+  - ./models/huggingface:/root/.cache/huggingface
+  - ./models/nltk_data:/root/nltk_data
+
+services:
+  boot:
+    build:
+      context: .
+      dockerfile: Dockerfile.melo
+    image: ava-melo
+    command: ["python", "download_models.py"]
+    volumes: *models
+    restart: "no"
+
+  melo:
+    image: ava-melo
+    ports:
+      - "8787:8787"   # main server (shares this network namespace)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      HF_HUB_OFFLINE: "1"
+    volumes: *models
+    depends_on:
+      boot:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  server:
+    build: .
+    image: ava-server
+    network_mode: "service:melo"
+    environment:
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      HF_HUB_OFFLINE: "1"
+    volumes: *models
+    depends_on:
+      melo:
+        condition: service_healthy
+    restart: unless-stopped

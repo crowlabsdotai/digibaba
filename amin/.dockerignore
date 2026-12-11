@@ -1,0 +1,6 @@
+venv/
+melo_venv/
+__pycache__/
+*.pyc
+static/fillers/
+.DS_Store

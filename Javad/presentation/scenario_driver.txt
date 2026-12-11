@@ -1,0 +1,11 @@
+# Demo: a laundry delivery driver's Friday route (order book: amin/seed_route.py).
+# Driver lines are taken from the engine's tested samples (amin/SAMPLES.md).
+# Ava's replies are NOT scripted: make_demo.py asks the real engine for each one.
+Driver: Hey, how's it going?
+Driver: What's today?
+Driver: What's next?
+Driver: What's in the order for the Millers?
+Driver: I picked up order 4521.
+Driver: When is the delivery to Frau Keller?
+Driver: Is the Frau Keller delivery the last stop today?
+Driver: There's a stain on one of the shirts in order 4523.

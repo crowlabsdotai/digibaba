@@ -1,0 +1,20 @@
+# Full 2-minute presentation video. Ava's replies come live from each agent unless an "Ava:" line
+# follows a turn; the closing line is Ava speaking unprompted.
+# Driver lines: amin/SAMPLES.md (tested). Warehouse: Javad/warehouse (mock WMS). Guide: Javad/guide (mock maps).
+
+## The demo: a delivery driver's Friday | agent=driver
+Driver: What's today?
+Driver: What's next?
+Driver: What's in the order for the Millers?
+Driver: There's a stain on one of the shirts in order 4523.
+
+## Same Ava, in a warehouse | agent=warehouse
+Picker: Hey Ava, I'm picking order 7781. What's first?
+Picker: Got it, four rolls picked.
+
+## Same Ava, guiding a blind person on Friedrichstraße | agent=guide
+Lena: Is there a pharmacy near here?
+Lena: Yes, take me there.
+
+## One assistant, many jobs, nothing leaves the device | agent=none
+Ava: Drivers, warehouse pickers, factory floors, a blind person on a busy street. Same me, on a laptop in your backpack, and nothing you say ever leaves it.

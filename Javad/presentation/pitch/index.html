@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ava: pitch</title>
+<style>
+  @page { size: 1600px 900px; margin: 0; }
+  :root { --bg:#0e0d1a; --card:#191730; --line:#2c2950; --text:#ecebff; --muted:#a3a0c8; --ava:#c39bff; --pink:#ff7ac8; --green:#7bd88f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
+  .slide { width:1600px; height:900px; padding:80px 96px; position:relative; overflow:hidden; page-break-after:always; display:flex; flex-direction:column;
+           background: radial-gradient(ellipse at 85% 10%, #2a1d4d 0%, var(--bg) 55%); }
+  .kicker { color:var(--ava); font-size:22px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; }
+  h1 { font-size:76px; line-height:1.05; margin:18px 0 0; font-weight:800; letter-spacing:-.02em; }
+  h2 { font-size:56px; line-height:1.1; margin:16px 0 36px; font-weight:750; letter-spacing:-.01em; }
+  h1 span, h2 span { color:var(--ava); }
+  p, li { font-size:28px; line-height:1.45; color:var(--muted); }
+  b { color:var(--text); font-weight:650; }
+  ul { margin:0; padding-left:30px; } li { margin:10px 0; }
+  .row { display:flex; gap:48px; align-items:center; flex:1; }
+  .col { flex:1; }
+  .cards { display:grid; gap:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:28px 30px; }
+  .card h3 { margin:0 0 10px; font-size:30px; color:var(--text); }
+  .card p { margin:0; font-size:23px; }
+  .shot { width:100%; border-radius:18px; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  .num { font-size:64px; font-weight:800; color:var(--ava); line-height:1; }
+  .numlabel { font-size:22px; color:var(--muted); margin-top:10px; line-height:1.35; }
+  .q { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 20px; font-size:22px; margin:10px 0; color:var(--text); }
+  .q.d b { color:var(--green); } .q.a b { color:var(--ava); } .q.a { margin-left:60px; }
+  .foot { position:absolute; left:96px; right:96px; bottom:40px; display:flex; justify-content:space-between; color:#6d6a95; font-size:18px; }
+  .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:8px 18px; font-size:20px; color:var(--muted); margin:6px 8px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <div class="row">
+    <div class="col">
+      <div class="kicker">LocalHack Berlin · December 2026</div>
+      <h1><span>Ava</span>: a private voice assistant that runs in your backpack</h1>
+      <p style="margin-top:28px">Talk to her. She listens, thinks and answers, and none of it leaves your hardware.</p>
+      <div style="margin-top:18px"><span class="pill">📱 phone = ears &amp; voice</span><span class="pill">💻 laptop = the brain</span><span class="pill">🔒 no cloud AI</span></div>
+    </div>
+    <div style="width:520px; text-align:center"><img src="avatar.png" style="width:500px; border-radius:50%; border:2px solid var(--pink); box-shadow:0 0 60px rgba(255,122,200,.35)"></div>
+  </div>
+  <div class="foot"><span>Amin · Christian · Sofiia · Javad</span><span>1</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Voice assistants send everything you say <span>to someone else's servers</span></h2>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>🚚 Drivers &amp; warehouse staff</h3><p>Their hands are busy, but customer names, addresses and orders can't go to a cloud API.</p></div>
+    <div class="card"><h3>Blind &amp; low-vision people</h3><p>They need a guide all day, not one query. Streaming their surroundings to the cloud is a privacy disaster.</p></div>
+    <div class="card"><h3>📶 Real-world networks</h3><p>Basements, depots, a hackathon venue: the network is slow or gone exactly when you need help.</p></div>
+  </div>
+  <p style="margin-top:40px"><b>So we asked:</b> can a fully local assistant be good enough to use while working?</p>
+  <div class="foot"><span>Ava</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">The solution</div>
+  <h2>The phone is the ears and voice. <span>The laptop in the backpack is the brain.</span></h2>
+  <div class="row">
+    <div class="col" style="flex:1.5"><img class="shot" src="f95.jpg"></div>
+    <div class="col">
+      <ul>
+        <li><b>Ava app</b>: Rust/Yew PWA, packaged with Tauri. Mic, speaker, camera, GPS.</li>
+        <li><b>Speech → text</b>: Whisper, local.</li>
+        <li><b>Agent</b>: qwen3.5 0.8B via Ollama, with tools.</li>
+        <li><b>Text → voice</b>: MeloTTS, local.</li>
+        <li>Connected over the <b>phone's own hotspot</b>. Web search only when you ask.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Ava</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Live demo</div>
+  <h2>A delivery driver's Friday: <span>10 stops across Berlin</span></h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <div class="q d"><b>Driver</b> &nbsp;What's today?</div>
+      <div class="q a"><b>Ava</b> &nbsp;Today you've got 10 stops: 5 pickups and 5 deliveries.</div>
+      <div class="q d"><b>Driver</b> &nbsp;What's next?</div>
+      <div class="q a"><b>Ava</b> &nbsp;Next, pick up dirty laundry from the Millers at Bergmannstraße, Kreuzberg. Stop 1 of 10.</div>
+      <div class="q d"><b>Driver</b> &nbsp;There's a stain on one of the shirts in order 4523.</div>
+      <div class="q a"><b>Ava</b> &nbsp;Okay, flagged: shirt from order 4523 has a stain.</div>
+    </div>
+    <div class="col">
+      <img class="shot" src="f20.jpg">
+      <p style="font-size:22px; margin-top:22px">Every reply is the live engine answering from the real order book, in Ava's local voice. The stain flag is stored on the order, so staff see it later without calling the driver.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Ava</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">The bigger picture</div>
+  <h2>One assistant, <span>many jobs</span></h2>
+  <div class="cards" style="grid-template-columns:repeat(2,1fr)">
+    <div class="card"><h3>🚚 Delivery routes</h3><p>Today's stops, next stop, order contents, flags for damage or stains. Hands on the wheel.</p></div>
+    <div class="card"><h3>📦 Warehouse picking</h3><p>Aisle, shelf, bin and quantity, line by line, with safety notes ("each box is 12 kilos, lift with your legs") and overflow stock when a bin is empty.</p></div>
+    <div class="card"><h3>Street guide for blind users</h3><p>Finds the pharmacy on Friedrichstraße and walks you there in steps, announcing each crossing, its sound signal and tactile paving.</p></div>
+    <div class="card"><h3>🏭 Factory floor &amp; smart glasses</h3><p>Safety and tool instructions on the shop floor. The same pipeline moves from the phone to glasses, so both hands stay free.</p></div>
+  </div>
+  <div class="foot"><span>Ava</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">How we made a small model reliable</div>
+  <h2>Tools and facts first, <span>the model second</span></h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <ul>
+        <li><b>Fast paths</b> for questions where a wrong answer hurts (<i>what's next</i>, <i>what's today</i>, <i>where is it</i>): answered straight from data in 0 ms.</li>
+        <li><b>Grounding</b> for everything else: the real route is injected, so the model rephrases facts instead of inventing them.</li>
+        <li><b>Memory per order</b> that survives restarts: what the driver says in the morning is there for staff in the afternoon.</li>
+        <li><b>Honest failure</b>: no silent fallback model. If a model hangs, Ava says so.</li>
+      </ul>
+    </div>
+    <div class="col"><img class="shot" src="f75.jpg"></div>
+  </div>
+  <div class="foot"><span>Ava</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Tested, not assumed</div>
+  <h2>We measured it <span>against real scenarios</span></h2>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr); margin-top:10px">
+    <div class="card"><div class="num">0.8–3 s</div><div class="numlabel">reply time, down from 38–180 s after switching off the model's hidden "thinking"</div></div>
+    <div class="card"><div class="num">150+</div><div class="numlabel">scenarios in our eval suite: tools, required and forbidden phrases, length, latency, no invented numbers</div></div>
+    <div class="card"><div class="num">8 → 37</div><div class="numlabel">basics passing (greeting, small talk, honesty, asking back) after tuning, out of 43</div></div>
+    <div class="card"><div class="num">18 / 18</div><div class="numlabel">blind-user guide scenarios passing</div></div>
+  </div>
+  <p style="margin-top:40px">Plus <b>50 driver interactions</b> run against the live system. They found and fixed three real bugs: a wrong "last stop", a dropped time, and an incomplete pickup list.</p>
+  <div class="foot"><span>Ava</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="row">
+    <div class="col">
+      <div class="kicker">What's next</div>
+      <h2>From a backpack demo <span>to a work tool</span></h2>
+      <ul>
+        <li>Connect the Ava app to the engine end to end over the hotspot</li>
+        <li>Vision: "what am I looking at?" with a local vision model</li>
+        <li>Real order and warehouse systems instead of mock data</li>
+        <li>Smart glasses, so both hands stay free</li>
+      </ul>
+      <p style="margin-top:36px; font-size:34px; color:var(--text)"><b>Ava: private, local, hands-free.</b></p>
+    </div>
+    <div style="width:420px; text-align:center"><img src="avatar.png" style="width:400px; border-radius:50%; border:2px solid var(--pink); box-shadow:0 0 60px rgba(255,122,200,.35)"></div>
+  </div>
+  <div class="foot"><span>Amin · Christian · Sofiia · Javad · github.com/crowlabsdotai/digibaba</span><span>8</span></div>
+</section>
+
+</body>
+</html>

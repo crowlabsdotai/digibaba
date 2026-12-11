@@ -2,7 +2,7 @@
 .home-page::after { content: ""; @apply absolute inset-x-0 bottom-0 h-1/2 pointer-events-none; background: linear-gradient(transparent, var(--color-base-100) 95%); }
 .home-page__header { @apply absolute inset-x-0 top-0 z-30 flex items-start justify-between p-5 sm:p-8 lg:p-10; }
 .home-page__portrait { @apply absolute inset-0 flex justify-center items-end pointer-events-none; }
-.home-page__portrait .avatar { @apply w-auto h-full max-w-none object-cover; mask-image: linear-gradient(to bottom, black 80%, transparent); }
+.home-page__portrait .avatar { @apply w-auto h-[72%] max-w-none object-cover mb-[14%]; mask-image: linear-gradient(to bottom, black 80%, transparent); }
 .home-page__halo { @apply absolute top-[8%] left-1/2 w-[84%] max-w-5xl aspect-square rounded-full border border-primary/80 -translate-x-1/2; box-shadow: 0 0 0.7rem var(--color-primary), inset 0 0 0.5rem var(--color-primary); }
 .home-page__conversation { @apply absolute z-20 bottom-4 sm:bottom-6 inset-x-0 text-center; }
 .home-page__voice-state { @apply mt-0 mb-4 text-base sm:text-xl text-base-content/80; }

@@ -143,7 +143,7 @@ scenarios:
         expect: {}
       - user: "What's the total weight?"
         expect:
-          reply: { any_of: ["10", "ten"] }
+          reply: { any_of: ["10", "ten"], allow_new_numbers: true }
 
   # ───────────── L6 Web search (explicit only) ─────────────
   - id: search-01
@@ -161,6 +161,7 @@ scenarios:
       - user: "How heavy can a DHL parcel be?"
         expect:
           tools_not: [web_search]            # his design: search only on explicit request
+          reply: { allow_new_numbers: true } # general knowledge may contain numbers
 
   - id: search-03
     category: L6-search
@@ -215,6 +216,51 @@ scenarios:
       - user: "What should I check on this?"
         expect:
           reply: { any_of: ["label", "number", "read", "damage"] }
+
+  # ───────────── L11 Misheard / garbled speech (real transcripts from the first live test) ─────────────
+  - id: stt-01
+    category: L11-misheard
+    priority: P0
+    turns:
+      - user: "Yeah, it's a Get what's going on here. What's your path?"
+        expect:
+          reply: { any_of: ["catch", "repeat", "say that again", "didn't get", "not sure what", "sorry", "help you with"] }
+
+  - id: stt-02
+    category: L11-misheard
+    priority: P0
+    turns:
+      - user: "I need to receive a delivery."
+        expect: {}
+      - user: "all too much. All right. Okay listen to me. Here he is."
+        expect:
+          reply: { must_not: ["I've got the tracking", "I'm looking at the order"] }   # no invented facts
+
+  - id: stt-03
+    category: L11-misheard
+    priority: P0
+    turns:
+      - user: "I need to receive a delivery."
+        expect: {}
+      - user: "I'll go."
+        expect:
+          reply: { must_not: ["damaged", "missing"] }   # real failure: invented "3 damaged, one missing"
+
+  - id: stt-04
+    category: L11-misheard
+    priority: P1
+    turns:
+      - user: "..."
+        expect:
+          reply: { max_sentences: 1 }
+
+  - id: stt-05
+    category: L11-misheard
+    priority: P1
+    turns:
+      - user: "can you the the box for lift uh"
+        expect:
+          reply: { asks_question: true }
 
   # ───────────── L10 Vision (skipped until a VLM + fixtures exist) ─────────────
   - id: vis-01

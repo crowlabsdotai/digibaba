@@ -84,6 +84,12 @@ FILLER_PHRASES = [
     "Hold on, let me look that up.",
     "Just a second, confirming now.",
     "Give me a moment, I'm on it.",
+    "Hang on, my brain's running on laundry time today.",
+    "One sec - slower than usual, but I'm on it.",
+    "Give me a beat, almost there.",
+    "Hold up, let me catch up with you.",
+    "Just a moment - good things take a sec.",
+    "Okay, give me one more second here.",
 ]
 FILLER_DIR = "static/fillers"
 
@@ -130,6 +136,7 @@ def preload_models():
                 model=MODEL,
                 messages=[{"role": "user", "content": "hi"}],
                 keep_alive="30m",  # keep resident; Ollama's default unload-after-5min
+                think=False,  # root-cause fix: thinking mode caused 38-180s+ hangs, confirmed
             )  # causes a ~10s reload on the next call otherwise
             future.result(timeout=20)  # don't let a hung model block server startup
         print("[server] LLM warm.")

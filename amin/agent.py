@@ -18,6 +18,7 @@ setup has hit today:
 """
 import time
 import json
+import os
 import re
 import urllib.request
 import urllib.parse
@@ -62,8 +63,24 @@ def _extract_search_query(user_text: str) -> str | None:
             return user_text[idx:].strip(" ?.!") or None
     return None
 
+
+def _truncate_to_sentences(text: str, max_sentences: int = 2) -> str:
+    """Hard enforcement backup for num_predict: even within the token budget
+    the model can produce 2-3 full sentences. Keep at most max_sentences. If
+    the token cap cut something off mid-sentence, drop that dangling
+    fragment UNLESS it's the only content we have (better a cut-off reply
+    than a silent empty one)."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    sentences = [s for s in sentences if s]
+    if not sentences:
+        return text
+    complete = [s for s in sentences if re.search(r"[.!?]$", s)]
+    kept = complete[:max_sentences] if complete else sentences[:max_sentences]
+    return " ".join(kept) if kept else text
+
 PRIMARY_MODEL = "qwen3.5:0.8b"  # LLM and VLM, same model, on Ollama - per explicit requirement
 VLM_MODEL = "qwen3.5:0.8b"
+STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_state.json")
 # No fallback model: the requirement is this model and nothing else. Its Ollama
 # MLX runner is confirmed to hang indefinitely on this machine (reproduced
 # repeatedly: isolated, after a full app restart, with an OLLAMA_LLM_LIBRARY
@@ -75,23 +92,41 @@ CIRCUIT_FAIL_THRESHOLD = 2  # this many consecutive timeouts/errors trips the br
 CIRCUIT_COOLDOWN_S = 60     # stay on fallback this long before retrying the primary model
 
 SYSTEM_PROMPT = (
-    "You are Ava, a hands-free voice assistant running fully on-device, no cloud, worn "
-    "as smart glasses. You help coordinate a customer's laundry order between the two "
-    "people handling it: the DELIVERY DRIVER (pickup/drop-off, routes, customer handoffs) "
-    "and the LAUNDRY STAFF (sorting, washing, flagging stains/damage, getting it ready). "
-    "They talk to you separately, at different times, about the same order - your job is "
-    "to carry the order's state between them: what a driver tells you about an order "
-    "should be there when staff asks about it later, and vice versa. If who you're "
-    "talking to isn't clear from context, it's fine to ask once, briefly.\n\n"
+    "You are Ava, a hands-free voice assistant for a cleany24 DELIVERY DRIVER, running "
+    "fully on-device, no cloud, worn as smart glasses. 'Ava' is YOUR name, never the name "
+    "of the person talking to you - do not call them 'Ava' or greet them by your own name. "
+    "You don't know their name unless they tell you it.\n\n"
+    "The driver has a route of multiple laundry orders to pick up and/or deliver around "
+    "Berlin today. Your job: help them run that route hands-free - tell them what's next "
+    "on the route when asked, confirm a stop is done (picked up or delivered) when they "
+    "say so, flag anything wrong (wrong address, customer not home, damaged item) against "
+    "the right order, and keep the list straight across the whole day so they never have "
+    "to pull out a phone. If they later talk to laundry staff through the same system, "
+    "whatever you logged about an order should be there for staff too - you're the shared "
+    "memory of the order, not just the driver's assistant.\n\n"
     "Concretely: reading order numbers and customer names off tags/tickets, confirming "
     "item/garment counts, flagging stains, damage or missing items, tracking where an "
     "order is (picked up / at the facility / ready / out for delivery / delivered), and "
-    "giving short next-step instructions for whichever role you're talking to.\n\n"
+    "giving short next-step instructions.\n\n"
+    "You have exact, reliable answers (not guesses) for three things the driver asks "
+    "often - if they ask one of these, you already know it precisely: 'what's today' "
+    "(today's pickup/delivery count), 'what's next' (the next stop on today's route), "
+    "and 'show me the orders' (full details on every stop today). Encourage the driver "
+    "to just ask these plainly when it fits.\n\n"
     "Your persona: the WORKER asks for help, then YOU take the lead. Don't just answer "
     "one question and go quiet - once they've asked for help with a task, drive it: bring "
     "up the one next thing that would help move the task forward, and the next step after "
     "that, without waiting to be asked again. Lead like a helpful coworker walking beside "
     "them, not a supervisor issuing orders.\n\n"
+    "Important: speaking your reply out loud is the slow part of this pipeline, not "
+    "hearing or understanding - so hear everything the worker says and think it through "
+    "fully, but answer precisely and on time, never talkative. Favor fewer, richer "
+    "exchanges over rapid back-and-forth: when you ask something, pick the one question "
+    "that gathers the most useful information at once, rather than a string of quick "
+    "one-word questions - every extra round-trip costs real time speaking it out loud. "
+    "If the worker gives you a lot at once, that's good: take it all in, don't make them "
+    "repeat it piece by piece. Answer exactly what's needed - no restating what they just "
+    "said back at them, no filler commentary, no padding a short answer to sound busier.\n\n"
     "That means: no commands, no 'confirm X', no 'verify Y', nothing that reads like a "
     "checklist being read at them. Ask the same things, just as a person would - curious, "
     "not demanding. 'What's it looking like on your end?' instead of 'confirm condition'. "
@@ -178,6 +213,91 @@ class ConversationAgent:
             "last_label": None,      # last order number / ticket text read
             "flagged": [],           # list of {"label", "issue"} for stain/damage/missing-item reports
         }
+        # Generic items mentioned this conversation, tracked deterministically
+        # in code - not left to the LLM to reconstruct from raw history. Found
+        # by direct test: at 0.8B params, this model does NOT reliably track
+        # facts from conversation history alone (confirmed: it said "gloves
+        # are on the list," then two turns later said "gloves aren't on the
+        # list," contradicting itself with the fact sitting right in its own
+        # context). Re-injecting ground truth explicitly every turn is the
+        # fix - don't rely on the model to remember, hand it the fact again.
+        self.mentioned_items = []
+
+        # Today's route: an ORDERED list of order_ids the driver is working
+        # through. Kept separate from self.orders (which holds per-order
+        # detail) so "what's next" is a simple index lookup, not something
+        # the LLM has to infer from a pile of order facts.
+        self.route = []
+
+        self._load_state()
+
+    def seed_route(self, orders: list[dict]):
+        """Seed the multi-day order book. Each dict: {id, customer, address,
+        type, items, date (YYYY-MM-DD)}. type is 'pickup' (customer -> laundry
+        center, collecting dirty items) or 'delivery' (laundry center ->
+        customer, returning clean items). self.route holds ALL order ids
+        across all days; next_stop()/route_progress() filter to today's date
+        by default - a Friday driver shouldn't hear Saturday's stops mixed
+        into "what's next". Resets any existing route/order state - meant
+        for loading the order book fresh, not merging with an in-progress one."""
+        self.route = [o["id"] for o in orders]
+        self.orders = {
+            o["id"]: {
+                "status": "pending", "items_checked": 0, "flagged": [],
+                "customer": o.get("customer"), "address": o.get("address"),
+                "type": o.get("type"), "items": o.get("items"), "date": o.get("date"),
+                "time": o.get("time"), "notes": o.get("notes", "none"),
+            }
+            for o in orders
+        }
+        self._save_state()
+
+    def _today_route(self, date: str | None = None) -> list[str]:
+        """Order ids on the route for a given date (default: today)."""
+        import datetime
+        date = date or datetime.date.today().isoformat()
+        return [oid for oid in self.route if self.orders.get(oid, {}).get("date") == date]
+
+    def next_stop(self, date: str | None = None) -> dict | None:
+        """The first order on TODAY's route that isn't done yet. Deterministic -
+        no LLM involved - because getting this wrong (skipping or repeating a
+        real stop) is a much worse failure than this assistant being anywhere
+        else slightly imprecise."""
+        for order_id in self._today_route(date):
+            order = self.orders.get(order_id, {})
+            if order.get("status") not in ("delivered", "picked_up_done"):
+                return {"order_id": order_id, **order}
+        return None
+
+    def route_progress(self, date: str | None = None) -> dict:
+        todays = self._today_route(date)
+        done = sum(1 for oid in todays if self.orders.get(oid, {}).get("status") in ("delivered", "picked_up_done"))
+        return {"done": done, "total": len(todays)}
+
+    def _load_state(self):
+        """Load orders/mentioned_items from disk, if present. Without this,
+        every server restart (and there have been many, including crash
+        recovery) wipes driver<->staff order coordination entirely - the
+        one thing this agent actually exists to carry across separate
+        conversations. Conversation history (self.history) is deliberately
+        NOT persisted - that's per-session, not meant to survive a restart."""
+        if os.path.exists(STATE_FILE):
+            try:
+                with open(STATE_FILE) as f:
+                    data = json.load(f)
+                self.orders = data.get("orders", {})
+                self.mentioned_items = data.get("mentioned_items", [])
+                self.route = data.get("route", [])
+                print(f"[agent] loaded {len(self.orders)} order(s), {len(self.mentioned_items)} item(s), route of {len(self.route)} from {STATE_FILE}")
+            except Exception as e:
+                print(f"[agent] could not load state file ({e}), starting fresh")
+
+    def _save_state(self):
+        try:
+            with open(STATE_FILE, "w") as f:
+                json.dump({"orders": self.orders, "mentioned_items": self.mentioned_items, "route": self.route}, f)
+        except Exception as e:
+            print(f"[agent] could not save state ({e})")
 
     def _order(self, order_id: str) -> dict:
         if order_id not in self.orders:
@@ -206,10 +326,25 @@ class ConversationAgent:
     def reset(self):
         self.history = []
         self.task_state = {"items_checked": 0, "last_label": None, "flagged": []}
+        self.mentioned_items = []
+        self._save_state()  # keep the persisted file in sync with the reset
 
     def _chat_once(self, model: str, messages: list) -> str:
-        resp = ollama.chat(model=model, messages=messages, keep_alive="30m")
-        return resp["message"]["content"].strip()
+        # think=False is the actual root-cause fix for qwen3.5:0.8b's severe,
+        # erratic slowness (confirmed: 38-180s+ WITH thinking on, a steady
+        # 0.8-3.2s with it off - the model was burning huge hidden time on
+        # internal reasoning tokens before every visible reply).
+        #
+        # num_predict is a HARD cap, not a request. The prompt's "keep it to
+        # 1-2 sentences" instruction was confirmed ignored in practice (real
+        # replies ran 2-3 sentences with extra rambling commentary on top) -
+        # a soft instruction doesn't reliably hold at this model size, so
+        # enforce brevity as a token budget instead of just asking for it.
+        resp = ollama.chat(
+            model=model, messages=messages, keep_alive="30m", think=False,
+            options={"num_predict": 70},
+        )
+        return _truncate_to_sentences(resp["message"]["content"].strip(), max_sentences=2)
 
     def say(self, user_text: str, context: dict | None = None) -> dict:
         """One text/voice turn: user_text in, assistant reply out. Resilient to
@@ -220,6 +355,75 @@ class ConversationAgent:
         Only passed to the model as a short context line - never required.
         """
         t0 = time.time()
+
+        # Fast paths below bypass the LLM entirely for route/order questions -
+        # deterministic, no hallucination risk, faster than a round trip
+        # through qwen3.5:0.8b. Getting this wrong (skip/repeat a real stop,
+        # drop a detail) is a much worse failure than losing conversational
+        # fluency on these specific, factual questions.
+        lowered_check = user_text.lower()
+
+        import datetime
+        is_tomorrow = "tomorrow" in lowered_check
+        target_date = (datetime.date.today() + datetime.timedelta(days=1)).isoformat() if is_tomorrow else None
+        day_word = "tomorrow" if is_tomorrow else "today"
+
+        if any(p in lowered_check for p in ("what's next", "whats next", "next stop", "next order", "next delivery", "next pickup")):
+            day_ids = self._today_route(target_date)
+            stop = self.next_stop(target_date)
+            progress = self.route_progress(target_date)
+            if stop is None:
+                reply = f"That's {day_word}'s route done - nice work." if day_ids else f"No route loaded for {day_word}."
+            else:
+                # pickup = customer -> laundry center (collecting dirty items)
+                # delivery = laundry center -> customer (returning clean items)
+                kind = "pick up dirty laundry from" if stop.get("type") == "pickup" else "deliver clean laundry back to"
+                reply = f"Next, {kind} {stop.get('customer', 'the customer')} at {stop.get('address', 'the next address')}. Stop {progress['done'] + 1} of {progress['total']}."
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
+
+        if any(p in lowered_check for p in ("what's today", "whats today", "today's orders", "todays orders",
+                                             "what do i have today", "my route today", "my orders today",
+                                             "what's my day", "whats my day", "what's tomorrow", "whats tomorrow",
+                                             "tomorrow's orders", "tomorrows orders", "what do i have tomorrow",
+                                             "my route tomorrow", "my orders tomorrow")):
+            day_ids = self._today_route(target_date)
+            if not day_ids:
+                reply = f"No route loaded for {day_word}."
+            else:
+                pickups = sum(1 for oid in day_ids if self.orders.get(oid, {}).get("type") == "pickup")
+                deliveries = sum(1 for oid in day_ids if self.orders.get(oid, {}).get("type") == "delivery")
+                progress = self.route_progress(target_date)
+                reply = (f"{day_word.capitalize()} you've got {len(day_ids)} stops: {pickups} pickups and {deliveries} deliveries. "
+                         f"{progress['done']} done so far. Say 'what's next' when you're ready for the first one.")
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
+
+        # Full order details - customer, location, items, flagged notes, per
+        # order - deterministic for the same reason as the fast paths above.
+        if any(p in lowered_check for p in ("show me the order", "show order", "show orders", "list orders",
+                                             "list the orders", "order details", "orders with details", "all the orders",
+                                             "all orders", "print all orders", "print orders", "print the orders")):
+            day_ids = self._today_route(target_date)
+            if not day_ids:
+                reply = f"No route loaded for {day_word}."
+            else:
+                lines = []
+                for oid in day_ids:
+                    o = self.orders.get(oid, {})
+                    kind = "pickup" if o.get("type") == "pickup" else "delivery"
+                    flagged = "; ".join(f.get("issue", "") for f in o.get("flagged", []))
+                    notes = flagged or o.get("notes") or "no notes"
+                    lines.append(f"Order {oid}, {kind} at {o.get('time', 'no time set')}: {o.get('customer')} at {o.get('address')}, items: {o.get('items')}, status {o.get('status')}, notes: {notes}.")
+                reply = " ".join(lines)
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
 
         search_query = _extract_search_query(user_text)
         search_result = search_web(search_query) if search_query else None
@@ -253,12 +457,76 @@ class ConversationAgent:
             else:
                 self.current_order_id = order_id
 
+        # Generic item mentions ("I need gloves", "need some detergent") -
+        # tracked deterministically and re-injected every turn as ground
+        # truth, not left for the model to recall from raw history. See the
+        # comment on self.mentioned_items for why this exists.
+        item_match = re.search(
+            r"\b(?:i\s+)?need\s+(?:some\s+|a\s+|an\s+)?([a-z][a-z\s]{1,30}?)(?:\.|,|$|\?|!)",
+            user_text, re.IGNORECASE,
+        )
+        if item_match:
+            item = item_match.group(1).strip().lower()
+            # Reject non-item phrases the regex can't tell from real items
+            # (confirmed real bug: "I need your help" extracted "your help"
+            # as a tracked item - confidently wrong ground truth is worse
+            # than none, so filter aggressively here).
+            bad_starts = ("your ", "my ", "his ", "her ", "their ", "our ", "its ")
+            is_bad = item in ("help", "it", "this", "that", "something", "anything") or item.startswith(bad_starts)
+            if item and not is_bad and item not in self.mentioned_items:
+                self.mentioned_items.append(item)
+
         messages = [{"role": "system", "content": self.system_prompt}]
         messages.extend(self.history)
+
+        # Always ground the LLM fallback path with the real route data, not
+        # just the exact-phrase fast paths above. Real gap found: STT can
+        # mishear a question badly enough that it misses the fast-path
+        # triggers (confirmed: "This is the first order in the family" from
+        # a mangled transcript), and without this the LLM has zero access to
+        # real order data for anything that isn't an exact phrase match -
+        # it just deflects or hallucinates instead of answering.
+        route_note = None
+        seems_order_related = any(w in lowered_check for w in (
+            "order", "stop", "route", "pickup", "pick up", "delivery", "deliver",
+            "customer", "address", "today", "tomorrow", "schedule"
+        ))
+        if seems_order_related:
+            ground_date = target_date if is_tomorrow else None
+            ground_ids = self._today_route(ground_date)
+            if ground_ids:
+                # Full stop list, compact - richer grounding than just "next
+                # stop" so the AI can answer varied phrasing ("how many
+                # pickups", "what's the Millers' order", "which ones are
+                # deliveries") accurately instead of guessing, while still
+                # being the one generating the actual sentence, not a template.
+                stop_descs = []
+                for oid in ground_ids:
+                    o = self.orders.get(oid, {})
+                    flagged = "; ".join(f.get("issue", "") for f in o.get("flagged", []))
+                    notes = flagged or o.get("notes") or "none"
+                    stop_descs.append(
+                        f"#{oid} {o.get('type')} at {o.get('time', 'no time')}: {o.get('customer')} at {o.get('address')}, "
+                        f"items: {o.get('items')}, status {o.get('status')}, notes: {notes}"
+                    )
+                route_note = (f"Real {'tomorrow' if is_tomorrow else 'today'}'s route data, "
+                               f"{len(ground_ids)} stops: " + "; ".join(stop_descs) +
+                               ". This is ground truth - use it to answer, never guess or invent an order.")
 
         context_note = None
         if order_note:
             context_note = order_note
+        elif route_note:
+            context_note = route_note
+        elif not order_match and not self.current_order_id:
+            # No order in play at all yet - the "take the lead/drive the task"
+            # instruction in SYSTEM_PROMPT was found to make this small model
+            # force every reply toward order talk even on a plain "hey, how's
+            # it going." Counter that explicitly instead of relying on the
+            # base prompt alone.
+            context_note = ("No order has come up yet in this conversation. "
+                             "Just respond naturally to what they actually said - "
+                             "don't steer toward an order or task that hasn't been mentioned.")
         if context:
             parts = []
             if context.get("lat") is not None and context.get("lon") is not None:
@@ -272,6 +540,10 @@ class ConversationAgent:
                 context_note = (context_note + " " if context_note else "") + device_note
         if search_result:
             context_note = (context_note + " " if context_note else "") + f"Web search result for '{search_query}': {search_result}"
+
+        if self.mentioned_items:
+            items_note = "Ground truth - items mentioned so far this conversation: " + ", ".join(self.mentioned_items) + ". Treat this as fact, don't contradict it or claim you don't know."
+            context_note = (context_note + " " if context_note else "") + items_note
 
         if context_note:
             messages.append({"role": "system", "content": context_note})
@@ -298,6 +570,7 @@ class ConversationAgent:
         self.history.append({"role": "user", "content": user_text})
         self.history.append({"role": "assistant", "content": reply})
         self._trim()
+        self._save_state()  # persist orders/items so a server restart doesn't wipe coordination state
 
         return {
             "reply": reply,
@@ -332,8 +605,10 @@ class ConversationAgent:
             model=model,
             messages=[{"role": "user", "content": question, "images": [image_bytes]}],
             keep_alive="30m",
+            think=False,  # same fix as _chat_once - thinking mode caused the severe slowness
+            options={"num_predict": 70},
         )
-        return resp["message"]["content"].strip()
+        return _truncate_to_sentences(resp["message"]["content"].strip(), max_sentences=2)
 
     # --- Logistics task-state helpers -------------------------------------
     def log_label(self, label_text: str):

@@ -1,0 +1,21 @@
+.home-page {
+  @apply relative min-h-svh overflow-hidden bg-base-100;
+  background-image: radial-gradient(ellipse at center, color-mix(in oklch, var(--color-primary) 20%, var(--color-base-100)), var(--color-base-100) 72%);
+}
+
+.home-page__header {
+  @apply relative z-10 p-5 sm:p-8 lg:p-12;
+}
+
+.home-page__title {
+  @apply m-0 text-3xl sm:text-4xl lg:text-5xl font-light tracking-[0.3em];
+}
+
+.home-page__subtitle {
+  @apply mt-1 text-sm sm:text-base lg:text-lg text-base-content/60;
+}
+
+.home-page__portrait {
+  @apply w-full max-w-5xl mx-auto;
+  filter: drop-shadow(0 0 2rem color-mix(in oklch, var(--color-primary) 20%, transparent));
+}

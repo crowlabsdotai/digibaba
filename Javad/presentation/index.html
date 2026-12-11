@@ -83,8 +83,7 @@
     return [];
   };
   let shown = -1;
-  function tick() {
-    const t = audio.currentTime;
+  function render(t) {
     const e = TIMELINE.find(x => t >= x.start && t < x.end + 0.35);
     on(e ? stageFor(e, t) : []);
     const idx = TIMELINE.findIndex(x => x.text && t >= x.start && t < x.end + 0.35);
@@ -95,9 +94,14 @@
       caps.querySelectorAll(".cap").forEach(c => c.classList.remove("now"));
       caps.appendChild(div); while (caps.children.length > 3) caps.removeChild(caps.firstChild);
     }
+  }
+  function tick() {
+    render(audio.currentTime);
     if (!audio.ended) requestAnimationFrame(tick); else { on([]); document.body.classList.remove("playing"); }
   }
   document.getElementById("start").onclick = () => { document.body.classList.add("playing"); caps.innerHTML = ""; shown = -1; audio.currentTime = 0; audio.play(); tick(); };
+  // Headless video render (render_video.py): drive the page by time, no audio.
+  window.renderAt = (t) => { document.body.classList.add("playing"); render(t); };
 </script>
 </body>
 </html>

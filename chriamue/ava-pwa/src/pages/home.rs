@@ -1,7 +1,8 @@
 use super::SettingsPage;
 use crate::api::{self, VoiceReply};
 use crate::components::{
-    Avatar, Brand, ConnectionStatus, Icon, IconKind, Navigation, Section, VoiceControls, Waveform,
+    AuroraBackground, Avatar, Brand, ConnectionStatus, Icon, IconKind, Navigation, Section,
+    VoiceControls, Waveform,
 };
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -22,6 +23,7 @@ pub fn home_page() -> Html {
     let connected = use_state(|| false);
     let phase = use_state(|| VoicePhase::Idle);
     let voice_reply = use_state(VoiceReply::default);
+    let speaking = use_state(|| false);
     let voice_error = use_state(String::new);
     let in_flight = use_mut_ref(|| false);
     let busy = matches!(
@@ -66,6 +68,7 @@ pub fn home_page() -> Html {
     };
     let on_microphone = {
         let client = client.clone();
+        let speaking = speaking.clone();
         let (phase, voice_reply, voice_error, connected, in_flight, config) = (
             phase.clone(),
             voice_reply.clone(),
@@ -87,6 +90,7 @@ pub fn home_page() -> Html {
             });
             voice_error.set(String::new());
             if !sending {
+                speaking.set(false);
                 voice_reply.set(VoiceReply::default());
             }
             let (phase, voice_reply, voice_error, connected, in_flight, config) = (
@@ -124,6 +128,14 @@ pub fn home_page() -> Html {
             });
         })
     };
+    let on_speaking = {
+        let speaking = speaking.clone();
+        Callback::from(move |_| speaking.set(true))
+    };
+    let on_speaking_stop = {
+        let speaking = speaking.clone();
+        Callback::from(move |_| speaking.set(false))
+    };
     let panel = match *section {
         Section::Home => Html::default(),
         Section::Chat => html! {
@@ -149,6 +161,7 @@ pub fn home_page() -> Html {
     };
     html! {
         <main class="home-page">
+            <AuroraBackground recording={*phase == VoicePhase::Recording} speaking={*speaking} />
             <div class="home-page__halo" aria-hidden="true" />
             <div class="home-page__portrait"><Avatar /></div>
             <header class="home-page__header"><Brand /><ConnectionStatus connected={*connected} /></header>
@@ -164,7 +177,17 @@ pub fn home_page() -> Html {
                         <div class="home-page__reply">
                             <p><strong>{"You: "}</strong>{&voice_reply.heard}</p>
                             <p><strong>{"Ava: "}</strong>{&voice_reply.reply}</p>
-                            <audio controls=true autoplay=true src={voice_reply.audio_url.clone()} aria-label="Ava's spoken reply" />
+                            <audio
+                                controls=true
+                                autoplay=true
+                                src={voice_reply.audio_url.clone()}
+                                aria-label="Ava's spoken reply"
+                                onplaying={on_speaking}
+                                onpause={on_speaking_stop.clone()}
+                                onwaiting={on_speaking_stop.clone()}
+                                onended={on_speaking_stop.clone()}
+                                onerror={on_speaking_stop}
+                            />
                         </div>
                     }
                 } else { Html::default() }}

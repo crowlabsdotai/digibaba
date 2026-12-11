@@ -1,0 +1,62 @@
+.aurora-background {
+  @apply absolute inset-0 overflow-hidden pointer-events-none;
+  background:
+    radial-gradient(ellipse at 68% 28%, color-mix(in oklch, var(--color-success) 25%, transparent), transparent 62%),
+    radial-gradient(ellipse at 16% 36%, color-mix(in oklch, var(--color-secondary) 24%, transparent), transparent 60%),
+    radial-gradient(ellipse at 85% 65%, color-mix(in oklch, var(--color-info) 16%, transparent), transparent 55%);
+  filter: brightness(1) hue-rotate(0deg);
+  transition: filter 400ms ease;
+}
+
+.aurora-background--speaking {
+  filter: brightness(1.25) hue-rotate(125deg);
+}
+
+.aurora-background--recording {
+  filter: brightness(1.65) hue-rotate(0deg);
+}
+
+.aurora-background::before,
+.aurora-background::after {
+  content: "";
+  @apply absolute pointer-events-none;
+  inset: auto -35%;
+  top: 8%;
+  height: 48%;
+  border-radius: 48% 72% 45% 55%;
+  background: linear-gradient(
+    170deg,
+    transparent 18%,
+    color-mix(in oklch, var(--color-secondary) 33%, transparent) 38%,
+    color-mix(in oklch, var(--color-info) 35%, transparent) 51%,
+    color-mix(in oklch, var(--color-success) 70%, transparent) 58%,
+    transparent 69%
+  );
+  filter: blur(clamp(0.65rem, 2vw, 2rem));
+  transform: rotate(-15deg) skewX(-20deg);
+  animation: aurora-drift 16s ease-in-out infinite alternate;
+}
+
+.aurora-background::after {
+  top: 20%;
+  left: -20%;
+  opacity: 0.6;
+  transform: rotate(12deg) skewX(-20deg);
+  animation: aurora-drift 21s ease-in-out -7s infinite alternate-reverse;
+}
+
+@keyframes aurora-drift {
+  from { translate: -5% -5%; scale: 1 0.88; }
+  to { translate: 5% 7%; scale: 1.08 1.12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-background {
+    transition: none;
+  }
+
+  .aurora-background::before,
+  .aurora-background::after {
+    animation: none;
+  }
+}

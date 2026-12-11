@@ -1,12 +1,61 @@
+use super::SettingsPage;
+use crate::api::{self, VoiceReply};
 use crate::components::{
     Avatar, Brand, ConnectionStatus, Icon, IconKind, Navigation, Section, VoiceControls, Waveform,
 };
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+
+#[derive(Clone, Copy, PartialEq)]
+enum VoicePhase {
+    Idle,
+    Starting,
+    Recording,
+    Sending,
+}
 
 #[component(HomePage)]
 pub fn home_page() -> Html {
+    let client = use_memo((), |_| api::VoiceClient::default());
     let section = use_state(|| Section::Home);
-    let preview = use_state(|| false);
+    let config = use_state(api::load_config);
+    let connected = use_state(|| false);
+    let phase = use_state(|| VoicePhase::Idle);
+    let voice_reply = use_state(VoiceReply::default);
+    let voice_error = use_state(String::new);
+    let in_flight = use_mut_ref(|| false);
+    let busy = matches!(
+        *phase,
+        VoicePhase::Starting | VoicePhase::Recording | VoicePhase::Sending
+    );
+    {
+        let connected = connected.clone();
+        use_effect_with((*config).clone(), move |config| {
+            let active = std::rc::Rc::new(std::cell::Cell::new(true));
+            let valid = active.clone();
+            let base_url = config.base_url.clone();
+            connected.set(false);
+            spawn_local(async move {
+                let ok = api::check_connection(&base_url).await.is_ok();
+                if valid.get() {
+                    connected.set(ok);
+                }
+            });
+            move || active.set(false)
+        });
+    }
+    {
+        let client = client.clone();
+        use_effect_with((), move |_| move || client.cancel());
+    }
+    let on_save = {
+        let config = config.clone();
+        Callback::from(move |next| config.set(next))
+    };
+    let on_connection = {
+        let connected = connected.clone();
+        Callback::from(move |ok| connected.set(ok))
+    };
     let on_select = {
         let section = section.clone();
         Callback::from(move |next| section.set(next))
@@ -16,8 +65,64 @@ pub fn home_page() -> Html {
         Callback::from(move |_| section.set(next))
     };
     let on_microphone = {
-        let preview = preview.clone();
-        Callback::from(move |_| preview.set(!*preview))
+        let client = client.clone();
+        let (phase, voice_reply, voice_error, connected, in_flight, config) = (
+            phase.clone(),
+            voice_reply.clone(),
+            voice_error.clone(),
+            connected.clone(),
+            in_flight.clone(),
+            config.clone(),
+        );
+        Callback::from(move |_| {
+            if *in_flight.borrow() {
+                return;
+            }
+            *in_flight.borrow_mut() = true;
+            let sending = *phase == VoicePhase::Recording;
+            phase.set(if sending {
+                VoicePhase::Sending
+            } else {
+                VoicePhase::Starting
+            });
+            voice_error.set(String::new());
+            if !sending {
+                voice_reply.set(VoiceReply::default());
+            }
+            let (phase, voice_reply, voice_error, connected, in_flight, config) = (
+                phase.clone(),
+                voice_reply.clone(),
+                voice_error.clone(),
+                connected.clone(),
+                in_flight.clone(),
+                config.clone(),
+            );
+            let client = client.clone();
+            spawn_local(async move {
+                if sending {
+                    match client.stop_and_send(&config.base_url).await {
+                        Ok(reply) => {
+                            voice_reply.set(reply);
+                            connected.set(true);
+                        }
+                        Err(error) => {
+                            voice_error.set(api::error_message(error));
+                            connected.set(false);
+                        }
+                    }
+                    phase.set(VoicePhase::Idle);
+                } else {
+                    match client.start_recording().await {
+                        Ok(_) => phase.set(VoicePhase::Recording),
+                        Err(error) => {
+                            voice_error.set(api::error_message(error));
+                            phase.set(VoicePhase::Idle);
+                        }
+                    }
+                }
+                *in_flight.borrow_mut() = false;
+            });
+        })
     };
     let panel = match *section {
         Section::Home => Html::default(),
@@ -39,24 +144,30 @@ pub fn home_page() -> Html {
             html! { <p>{"No location or route yet. Connect the backend to explore nearby places."}</p> }
         }
         Section::Settings => html! {
-            <dl class="home-page__settings">
-                <dt>{"Inference"}</dt><dd>{"Local Qwen via Ollama"}</dd>
-                <dt>{"Connection"}</dt><dd>{"Backend offline"}</dd>
-                <dt>{"Voice"}</dt><dd>{"English"}</dd>
-            </dl>
+            <SettingsPage config={(*config).clone()} {on_save} {on_connection} {busy} />
         },
     };
     html! {
         <main class="home-page">
             <div class="home-page__halo" aria-hidden="true" />
             <div class="home-page__portrait"><Avatar /></div>
-            <header class="home-page__header"><Brand /><ConnectionStatus connected={false} /></header>
+            <header class="home-page__header"><Brand /><ConnectionStatus connected={*connected} /></header>
             <Navigation active={*section} {on_select} />
             <section class="home-page__conversation" aria-label="Talk to Ava">
-                <Waveform active={*preview} />
-                <p class="home-page__voice-state" role="status">{if *preview { "Voice preview" } else { "Ready when you are" }}</p>
-                <VoiceControls preview_active={*preview} {on_microphone} on_camera={open(Section::Photos)} on_keyboard={open(Section::Chat)} />
-                <p class="home-page__hint">{"Preview mode · connect backend to talk"}</p>
+                <Waveform active={*phase == VoicePhase::Recording} />
+                <p class="home-page__voice-state" role="status">{match *phase { VoicePhase::Idle => "Ready when you are", VoicePhase::Starting => "Allow microphone access…", VoicePhase::Recording => "Listening · tap to send", VoicePhase::Sending => "Thinking…" }}</p>
+                <VoiceControls recording={*phase == VoicePhase::Recording} disabled={matches!(*phase, VoicePhase::Starting | VoicePhase::Sending)} {on_microphone} on_camera={open(Section::Photos)} on_keyboard={open(Section::Chat)} />
+                <p class="home-page__hint">{if *phase == VoicePhase::Recording { "Tap the microphone again to stop recording and send." } else { "Tap the microphone to record. Configure your server in Settings." }}</p>
+                {if !voice_error.is_empty() { html! { <p class="home-page__error" role="alert">{&*voice_error}</p> } } else { Html::default() }}
+                {if !voice_reply.audio_url.is_empty() {
+                    html! {
+                        <div class="home-page__reply">
+                            <p><strong>{"You: "}</strong>{&voice_reply.heard}</p>
+                            <p><strong>{"Ava: "}</strong>{&voice_reply.reply}</p>
+                            <audio controls=true autoplay=true src={voice_reply.audio_url.clone()} aria-label="Ava's spoken reply" />
+                        </div>
+                    }
+                } else { Html::default() }}
             </section>
             {if *section != Section::Home {
                 html! {

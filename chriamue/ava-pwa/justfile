@@ -2,6 +2,10 @@
 dev:
     cargo tauri dev
 
+# Serve the PWA at http://localhost:1420 and open it in the browser.
+browser:
+    trunk serve --open
+
 # Start the app on an Android device or emulator.
 android-dev:
     cargo tauri android dev

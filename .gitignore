@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 pwa/dist/
 .DS_Store
+
+# local runtime state of the voice engine
+amin/melo_venv/
+amin/agent_state.json

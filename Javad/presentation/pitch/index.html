@@ -41,7 +41,7 @@
       <div class="kicker">LocalHack Berlin · December 2026</div>
       <h1><span>Ava</span>: a private voice assistant that runs in your backpack</h1>
       <p style="margin-top:28px">Talk to her. She listens, thinks and answers, and none of it leaves your hardware.</p>
-      <div style="margin-top:18px"><span class="pill">📱 phone = ears &amp; voice</span><span class="pill">💻 laptop = the brain</span><span class="pill">🔒 no cloud AI</span></div>
+      <div style="margin-top:18px"><span class="pill">phone = ears &amp; voice</span><span class="pill">laptop = the brain</span><span class="pill">no cloud AI</span></div>
     </div>
     <div style="width:520px; text-align:center"><img src="avatar.png" style="width:500px; border-radius:50%; border:2px solid var(--pink); box-shadow:0 0 60px rgba(255,122,200,.35)"></div>
   </div>
@@ -53,9 +53,9 @@
   <div class="kicker">The problem</div>
   <h2>Voice assistants send everything you say <span>to someone else's servers</span></h2>
   <div class="cards" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card"><h3>🚚 Drivers &amp; warehouse staff</h3><p>Their hands are busy, but customer names, addresses and orders can't go to a cloud API.</p></div>
+    <div class="card"><h3>Drivers &amp; warehouse staff</h3><p>Their hands are busy, but customer names, addresses and orders can't go to a cloud API.</p></div>
     <div class="card"><h3>Blind &amp; low-vision people</h3><p>They need a guide all day, not one query. Streaming their surroundings to the cloud is a privacy disaster.</p></div>
-    <div class="card"><h3>📶 Real-world networks</h3><p>Basements, depots, a hackathon venue: the network is slow or gone exactly when you need help.</p></div>
+    <div class="card"><h3>Real-world networks</h3><p>Basements, depots, a hackathon venue: the network is slow or gone exactly when you need help.</p></div>
   </div>
   <p style="margin-top:40px"><b>So we asked:</b> can a fully local assistant be good enough to use while working?</p>
   <div class="foot"><span>Ava</span><span>2</span></div>
@@ -70,9 +70,9 @@
     <div class="col">
       <ul>
         <li><b>Ava app</b>: Rust/Yew PWA, packaged with Tauri. Mic, speaker, camera, GPS.</li>
-        <li><b>Speech → text</b>: Whisper, local.</li>
+        <li><b>Speech to text</b>: Whisper, local.</li>
         <li><b>Agent</b>: qwen3.5 0.8B via Ollama, with tools.</li>
-        <li><b>Text → voice</b>: MeloTTS, local.</li>
+        <li><b>Text to voice</b>: MeloTTS, local.</li>
         <li>Connected over the <b>phone's own hotspot</b>. Web search only when you ask.</li>
       </ul>
     </div>
@@ -106,10 +106,10 @@
   <div class="kicker">The bigger picture</div>
   <h2>One assistant, <span>many jobs</span></h2>
   <div class="cards" style="grid-template-columns:repeat(2,1fr)">
-    <div class="card"><h3>🚚 Delivery routes</h3><p>Today's stops, next stop, order contents, flags for damage or stains. Hands on the wheel.</p></div>
-    <div class="card"><h3>📦 Warehouse picking</h3><p>Aisle, shelf, bin and quantity, line by line, with safety notes ("each box is 12 kilos, lift with your legs") and overflow stock when a bin is empty.</p></div>
+    <div class="card"><h3>Delivery routes</h3><p>Today's stops, next stop, order contents, flags for damage or stains. Hands on the wheel.</p></div>
+    <div class="card"><h3>Warehouse picking</h3><p>Aisle, shelf, bin and quantity, line by line, with safety notes ("each box is 12 kilos, lift with your legs") and overflow stock when a bin is empty.</p></div>
     <div class="card"><h3>Street guide for blind users</h3><p>Finds the pharmacy on Friedrichstraße and walks you there in steps, announcing each crossing, its sound signal and tactile paving.</p></div>
-    <div class="card"><h3>🏭 Factory floor &amp; smart glasses</h3><p>Safety and tool instructions on the shop floor. The same pipeline moves from the phone to glasses, so both hands stay free.</p></div>
+    <div class="card"><h3>Factory floor &amp; smart glasses</h3><p>Safety and tool instructions on the shop floor. The same pipeline moves from the phone to glasses, so both hands stay free.</p></div>
   </div>
   <div class="foot"><span>Ava</span><span>5</span></div>
 </section>
@@ -139,7 +139,7 @@
   <div class="cards" style="grid-template-columns:repeat(4,1fr); margin-top:10px">
     <div class="card"><div class="num">0.8–3 s</div><div class="numlabel">reply time, down from 38–180 s after switching off the model's hidden "thinking"</div></div>
     <div class="card"><div class="num">150+</div><div class="numlabel">scenarios in our eval suite: tools, required and forbidden phrases, length, latency, no invented numbers</div></div>
-    <div class="card"><div class="num">8 → 37</div><div class="numlabel">basics passing (greeting, small talk, honesty, asking back) after tuning, out of 43</div></div>
+    <div class="card"><div class="num">37 / 43</div><div class="numlabel">basics passing after tuning (greeting, small talk, honesty, asking back), up from 8</div></div>
     <div class="card"><div class="num">18 / 18</div><div class="numlabel">blind-user guide scenarios passing</div></div>
   </div>
   <p style="margin-top:40px">Plus <b>50 driver interactions</b> run against the live system. They found and fixed three real bugs: a wrong "last stop", a dropped time, and an incomplete pickup list.</p>

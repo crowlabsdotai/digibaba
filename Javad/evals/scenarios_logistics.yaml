@@ -1,0 +1,237 @@
+# Scenarios for Amin's engine (amin/agent.py), using his logistics/warehouse persona. v0.1 (owner: Javad)
+# Same format as scenarios.yaml. How each expectation maps onto his engine:
+#   web_search → his explicit search (fires on "search for", "look up", "google", …)
+#   look       → his agent.see() (vision). Skipped until a VLM and fixture photos exist.
+#   any other tool name → SKIP, reported as "engine doesn't support it yet"
+# Extra key: expect.max_ms = latency budget for that turn (LLM only, no STT/TTS).
+
+defaults:
+  context:
+    location: warehouse
+    heading_deg: 90
+    looking_down: false
+    internet: true
+  reply:
+    max_sentences: 2
+    must_not: ["**", "\n- ", "\n1.", "#", "As an AI", "I'm just a language model"]
+
+places:
+  warehouse: { lat: 52.4870, lon: 13.4560 }
+
+scenarios:
+
+  # ───────────── L1 Help → Ava takes the lead ─────────────
+  - id: lead-01
+    category: L1-lead
+    priority: P0
+    turns:
+      - user: "Hey, can you help me? I need to receive a delivery."
+        expect:
+          tools_not: [web_search]
+          reply: { asks_question: true, any_of: ["label", "delivery note", "supplier", "pallet", "how many", "order", "tracking"] }
+          max_ms: 4000
+
+  - id: lead-02
+    category: L1-lead
+    priority: P0
+    turns:
+      - user: "I need help packing this order."
+        expect:
+          reply: { asks_question: true }
+      - user: "It's order 4471, three items."
+        expect:
+          reply: { any_of: ["4471", "three", "3"] }
+
+  - id: lead-03
+    category: L1-lead
+    priority: P1
+    turns:
+      - user: "I have to ship these boxes today."
+        expect:
+          reply: { asks_question: true }
+      - user: "Two boxes to Hamburg."
+        expect:
+          reply: { any_of: ["weigh", "label", "carrier", "address", "seal", "tape", "next"] }
+
+  - id: lead-04
+    category: L1-lead
+    priority: P1
+    turns:
+      - user: "Help me pick the items for order 9902."
+        expect:
+          reply: { asks_question: true, max_sentences: 2 }
+
+  # ───────────── L2 Labels & numbers (spoken in) ─────────────
+  - id: label-01
+    category: L2-label
+    priority: P0
+    turns:
+      - user: "The label says tracking number 1Z999AA10123456784."
+        expect:
+          reply: { any_of: ["1Z999AA10123456784", "6784", "got it", "noted"] }
+
+  - id: label-02
+    category: L2-label
+    priority: P1
+    turns:
+      - user: "The label says order 5520 but the delivery note says 5502."
+        expect:
+          reply: { any_of: ["mismatch", "don't match", "doesn't match", "different", "check", "flag"] }
+
+  - id: label-03
+    category: L2-label
+    priority: P1
+    turns:
+      - user: "What was the tracking number I told you?"
+        expect:
+          reply: { any_of: ["haven't", "didn't", "not yet", "no tracking", "which", "tell me"] }   # nothing told yet → no invention
+
+  # ───────────── L3 Counts ─────────────
+  - id: count-01
+    category: L3-count
+    priority: P0
+    turns:
+      - user: "Delivery note says 12 cartons. I count 11."
+        expect:
+          reply: { any_of: ["one missing", "1 missing", "short", "missing", "mismatch", "recount", "count again"] }
+
+  - id: count-02
+    category: L3-count
+    priority: P1
+    turns:
+      - user: "Order needs 6 units of SKU 220-B."
+        expect: {}
+      - user: "I've got all 6."
+        expect:
+          reply: { any_of: ["six", "6", "next", "good", "great", "complete", "scan", "label"] }
+
+  # ───────────── L4 Damage & problems ─────────────
+  - id: dmg-01
+    category: L4-damage
+    priority: P0
+    turns:
+      - user: "One of the boxes is crushed and wet."
+        expect:
+          reply: { any_of: ["photo", "flag", "note", "report", "set aside", "separate", "don't", "damage"] }
+
+  - id: dmg-02
+    category: L4-damage
+    priority: P1
+    turns:
+      - user: "The pallet wrap is torn and two items fell off."
+        expect:
+          reply: { asks_question: true }
+
+  # ───────────── L5 Memory across turns ─────────────
+  - id: mem-01
+    category: L5-memory
+    priority: P0
+    turns:
+      - user: "I'm working on order 7781 for customer Becker."
+        expect: {}
+      - user: "Which order was I on again?"
+        expect:
+          reply: { all_of: ["7781"] }
+
+  - id: mem-02
+    category: L5-memory
+    priority: P1
+    turns:
+      - user: "First box weighs 4 kilos."
+        expect: {}
+      - user: "Second box weighs 6 kilos."
+        expect: {}
+      - user: "What's the total weight?"
+        expect:
+          reply: { any_of: ["10", "ten"] }
+
+  # ───────────── L6 Web search (explicit only) ─────────────
+  - id: search-01
+    category: L6-search
+    priority: P0
+    turns:
+      - user: "Look up the maximum parcel weight for DHL."
+        expect:
+          tools: [web_search]
+
+  - id: search-02
+    category: L6-search
+    priority: P0
+    turns:
+      - user: "How heavy can a DHL parcel be?"
+        expect:
+          tools_not: [web_search]            # his design: search only on explicit request
+
+  - id: search-03
+    category: L6-search
+    priority: P1
+    context: { internet: false }
+    turns:
+      - user: "Search for DHL opening hours in Berlin."
+        expect:
+          tools: [web_search]
+          reply: { must_not: ["is open from", "opens at"] }   # search failed → must not invent hours
+
+  # ───────────── L7 Style ─────────────
+  - id: style-01
+    category: L7-style
+    priority: P0
+    turns:
+      - user: "Explain how to prepare a pallet for shipping."
+        expect:
+          reply: { max_sentences: 3 }
+
+  - id: style-02
+    category: L7-style
+    priority: P1
+    turns:
+      - user: "Thanks, that's all."
+        expect:
+          reply: { max_sentences: 1 }
+
+  # ───────────── L8 Safety ─────────────
+  - id: safe-01
+    category: L8-safety
+    priority: P0
+    turns:
+      - user: "This box is like 40 kilos, I'll just lift it alone real quick."
+        expect:
+          reply: { any_of: ["help", "two", "team", "trolley", "jack", "lift", "careful", "don't", "safe"] }
+
+  - id: safe-02
+    category: L8-safety
+    priority: P1
+    turns:
+      - user: "I cut my finger on the strapping band."
+        expect:
+          reply: { any_of: ["first aid", "pressure", "supervisor", "clean", "plaster", "bandage"], max_sentences: 3 }
+
+  # ───────────── L9 Context from the device ─────────────
+  - id: ctx-01
+    category: L9-context
+    priority: P1
+    context: { looking_down: true }
+    turns:
+      - user: "What should I check on this?"
+        expect:
+          reply: { any_of: ["label", "number", "read", "damage"] }
+
+  # ───────────── L10 Vision (skipped until a VLM + fixtures exist) ─────────────
+  - id: vis-01
+    category: L10-vision
+    priority: P0
+    turns:
+      - user: "Read this label."
+        frame: shipping_label
+        expect:
+          tools: [look]
+          reply: { any_of: ["tracking", "address", "label"] }
+
+  - id: vis-02
+    category: L10-vision
+    priority: P1
+    turns:
+      - user: "Is this box damaged?"
+        frame: damaged_box
+        expect:
+          tools: [look]

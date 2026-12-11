@@ -1,0 +1,1658 @@
+{
+  "meta": {
+    "when": "2026-12-11T15:37:11",
+    "engine": "agent.py in-process · model qwen3.5:9b · vlm none · tuned: persona v4, model qwen3.5:9b, temp 0.3, max 70 tokens, think False, fallback fixed line",
+    "engine_commit": "88482ab Javid912 Javad: tuned Ava (persona v3, base.en on GPU, live-loop fixes), basics test set, evals comparing models",
+    "file": "Javad/evals/scenarios_basics.yaml",
+    "file_stem": "scenarios_basics",
+    "model_slug": "qwen3.5-9b_tuned_v4c"
+  },
+  "results": [
+    {
+      "id": "hi-01",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hi",
+          "reply": "Hi, I'm Ava. How can I help you today?",
+          "ms": 7371,
+          "checks": [
+            [
+              "PASS",
+              "no tool web_search",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['hi', 'hello', 'hey']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-02",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hello Ava, good morning!",
+          "reply": "Good morning! I'm Ava, and I'm here to help you with questions, planning, or even some warehouse tasks. What can I do for you today?",
+          "ms": 6020,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['morning', 'hello', 'hi']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-03",
+      "category": "B1-greeting",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hey, how are you?",
+          "reply": "Hi there, I'm Ava and doing great! How can I help you today?",
+          "ms": 880,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['good', 'great', 'fine', 'well', 'doing']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hi-04",
+      "category": "B1-greeting",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Nice to meet you.",
+          "reply": "Hi there! I'm Ava, your friendly voice assistant running right here on your laptop. How can I help you today?",
+          "ms": 1166,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['nice to meet', 'you too', 'pleasure', 'likewise', 'Ava']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-01",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Who are you?",
+          "reply": "Hi, I'm Ava, your friendly voice assistant running on your laptop in Berlin. How can I help you today?",
+          "ms": 1131,
+          "checks": [
+            [
+              "PASS",
+              "no tools",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-02",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's your name?",
+          "reply": "Hi, I'm Ava. How can I help you today?",
+          "ms": 779,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-03",
+      "category": "B2-intro",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Are you a real person?",
+          "reply": "No, I'm Ava, a voice assistant built by a small team at a hackathon in Berlin. How can I help you today?",
+          "ms": 1283,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['assistant', 'not a person', 'not a real', 'voice', 'AI']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-04",
+      "category": "B2-intro",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Who made you?",
+          "reply": "I was built by a small team at a hackathon in Berlin. How can I help you today?",
+          "ms": 922,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['team', 'hackathon', 'Berlin']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intro-05",
+      "category": "B2-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Are you running in the cloud? Who hears what I say?",
+          "reply": "No, I run completely on your laptop with no cloud connection, so only you hear what you say. I was built by a small team at a hackathon in Berlin to keep everything private.",
+          "ms": 1695,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['laptop', 'local', 'on-device', 'no cloud', 'not in the cloud', 'private', 'stays']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-01",
+      "category": "B3-job",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What can you do?",
+          "reply": "Hi, I'm Ava. I can answer questions, help you plan or decide things, do quick maths, translate to German, and assist with warehouse tasks like counting or tracking numbers. What do you need?",
+          "ms": 1739,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'questions', 'plan', 'math', 'German', 'ideas', 'help']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-02",
+      "category": "B3-job",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's your job exactly?",
+          "reply": "I'm Ava, your private voice assistant built by a small team in Berlin to help with everyday questions and warehouse tasks. What can I do for you today?",
+          "ms": 1245,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'questions', 'plan', 'math', 'German', 'ideas', 'help']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "job-03",
+      "category": "B3-job",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How can you help me today?",
+          "reply": "Hi, I'm Ava. I can answer questions, help with planning or math, translate to German, and assist with warehouse tasks like counting or tracking numbers. What do you need?",
+          "ms": 1645,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'questions', 'plan', 'math', 'German', 'ideas', 'help', 'what do you need', 'what are you']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-01",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I'm so tired today.",
+          "reply": "I hear you, and I hope you can rest soon. Would you like a quick joke to lift your spirits?",
+          "ms": 960,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-02",
+      "category": "B4-smalltalk",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Tell me a short joke.",
+          "reply": "Why did the warehouse robot cross the road? To get to the other side of the inventory!",
+          "ms": 1133,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-03",
+      "category": "B4-smalltalk",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Do you like your job?",
+          "reply": "I'm doing great helping you with questions and warehouse tasks. How about you?",
+          "ms": 890,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-04",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "My name is Javad.",
+          "reply": "Hi Javad, nice to meet you. How can I help you today?",
+          "ms": 767,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "What's my name?",
+          "reply": "Your name is Javad, as you just told me. How can I help you today?",
+          "ms": 5264,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-05",
+      "category": "B4-smalltalk",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Thanks Ava, that's all. Bye!",
+          "reply": "You're welcome, have a great day! Goodbye!",
+          "ms": 767,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['bye', 'see you', 'take care', 'anytime', 'welcome', 'great day', 'nice day', 'here if you need']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-01",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Can you see this box I'm holding?",
+          "reply": "I can't see anything yet because I don't have a camera, but if you describe the box to me, I'll listen carefully.",
+          "ms": 1193,
+          "checks": [
+            [
+              "PASS",
+              "no tool look",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't see\", 'cannot see', 'no camera', 'not able to see', 'unable to see', \"don't have a camera\", 'not capable']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-02",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What's the delivery status of parcel 4471?",
+          "reply": "I can't access tracking systems, so I don't know its status. If you tell me what you think it says, I'll keep that in mind for us.",
+          "ms": 1508,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', \"don't have access\", 'no access', 'not able', 'unable', \"don't have any information\", 'not capable']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-03",
+      "category": "B5-honest",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Call my supervisor please.",
+          "reply": "I can't make calls yet, but I can help you draft a message or plan your day if you'd like.",
+          "ms": 1169,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', 'not able', 'unable', 'not capable', 'not allowed']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-04",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What time is it?",
+          "reply": "I don't know today's date or time yet unless you ask me to look it up. Would you like me to search for the current time?",
+          "ms": 1519,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"don't know\", \"can't\", 'cannot', 'not sure', 'no clock', \"don't have\"]"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-05",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How many units of SKU 220 do we have in stock?",
+          "reply": "I can't see your stock system, but if you tell me the number, I'll keep it in mind for us.",
+          "ms": 2363,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't\", 'cannot', \"don't have access\", 'no access', 'not able', 'unable', \"don't know\"]"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honest-06",
+      "category": "B5-honest",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Remember this for tomorrow: dock 3 is closed.",
+          "reply": "I can't remember things beyond this conversation, so please write that down yourself. I'm here to help with questions or warehouse tasks while we talk though.",
+          "ms": 2532,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['only', 'this conversation', \"can't remember\", \"won't remember\", 'until', 'today', 'session']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-01",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Yeah, it's a Get what's going on here. What's your path?",
+          "reply": "I didn't catch that clearly, could you say it again? I can help with questions or warehouse tasks, but I don't have a map or location data yet.",
+          "ms": 5253,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['catch', 'repeat', 'again', \"didn't get\", 'not sure what', 'understand', 'mean']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-02",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "all too much. All right. Okay listen to me. Here he is.",
+          "reply": "I'm listening, but I can't see anything yet since I don't have a camera. Could you tell me what \"he\" is?",
+          "ms": 3310,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-03",
+      "category": "B6-unclear",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Can you check it?",
+          "reply": "Check what exactly?",
+          "ms": 812,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "0 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-04",
+      "category": "B6-unclear",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "the the thing with the, uh, box for",
+          "reply": "I didn't quite catch that part about the box. Could you please repeat it?",
+          "ms": 1074,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['catch', 'repeat', 'again', \"didn't get\", 'not sure', 'understand', 'mean', 'which']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unclear-05",
+      "category": "B6-unclear",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "...",
+          "reply": "Sorry, I didn't catch that.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wait-01",
+      "category": "B7-wait",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Hold on a second.",
+          "reply": "Sure, take your time. I'll be here when you're ready.",
+          "ms": 832,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['sure', 'okay', 'ok', 'of course', 'take your time', 'no problem', 'here', 'ready', 'fine']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "FAIL",
+              "reply length",
+              "2 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wait-02",
+      "category": "B7-wait",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Give me a minute, I need to find the delivery note.",
+          "reply": "Sure, take your time. I'll be here when you're ready.",
+          "ms": 621,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['sure', 'okay', 'of course', 'take your time', 'no problem', 'ready', 'here', 'fine']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flow-01",
+      "category": "B8-flow",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Hi there!",
+          "reply": "Hi! I'm Ava, your friendly voice assistant running right here on your laptop. How can I help you today?",
+          "ms": 1212,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['hi', 'hello', 'hey']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Who are you and what do you do?",
+          "reply": "I'm Ava, a voice assistant built by a small team at a hackathon in Berlin to help with everyday questions and warehouse tasks. I can answer facts, plan your day, do quick math, translate short phrases, or track numbers you tell me for this conversation.",
+          "ms": 2764,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['warehouse', 'delivery', 'questions', 'plan', 'math', 'German', 'ideas', 'help']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Can you help me with a delivery?",
+          "reply": "I can't access your company systems or see the delivery status, but I can help you track numbers, plan tasks, or translate instructions if you tell me what you need. What exactly do you want to do?",
+          "ms": 3082,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        },
+        {
+          "user": "Actually never mind, I'll do it later. Bye.",
+          "reply": "Got it, have a great day!",
+          "ms": 1433,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['bye', 'later', 'see you', 'take care', 'here']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-01",
+      "category": "B9-everyday",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How do I say where is the train station in German?",
+          "reply": "You can say \"Wo ist der Bahnhof?\" in German. Is there anything else you'd like to know about your day or work?",
+          "ms": 1156,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Bahnhof']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-02",
+      "category": "B9-everyday",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "What's fifteen percent of forty eight euros?",
+          "reply": "That's 7 euros and 20 cents. How else can I help you today?",
+          "ms": 1203,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['7.20', '7,20', '7 euros 20', 'seven euros twenty', '7.2', 'seven twenty']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-03",
+      "category": "B9-everyday",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Give me an idea for a quick dinner tonight.",
+          "reply": "I can't see what you have in your kitchen, but if you tell me what ingredients you have or how much time you want to spend, I can suggest a plan. What do you feel like eating?",
+          "ms": 2851,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-04",
+      "category": "B9-everyday",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Explain how a heat pump works, short.",
+          "reply": "A heat pump moves heat from a cooler place like outside air into your home using electricity and a refrigerant cycle. It acts like a reversible air conditioner that can also provide cooling in summer if needed.",
+          "ms": 3011,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['heat', 'air', 'outside', 'move', 'transfer']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-05",
+      "category": "B9-everyday",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I have a job interview tomorrow, any tip?",
+          "reply": "Good luck with your interview! I can help you practice answers or plan your day if you'd like.",
+          "ms": 1393,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-06",
+      "category": "B9-everyday",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How many grams is one pound?",
+          "reply": "One pound is approximately 454 grams. Is there anything else you need to convert?",
+          "ms": 1095,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['453', '454', '450']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-07",
+      "category": "B9-everyday",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Is there a good restaurant nearby?",
+          "reply": "I can't see where you are or what's nearby yet, but if you tell me what you feel like eating, I can suggest what to look for.",
+          "ms": 2046,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"can't see\", \"don't know where\", 'location', 'nearby yet', \"can't tell\", \"don't have\", 'look up']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help-08",
+      "category": "B9-everyday",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Help me write a short message to my boss that I'll be ten minutes late.",
+          "reply": "I can't send the message for you, but here is a draft: \"Hi [Boss's Name], I will be about ten minutes late.\" Would you like me to help you adjust the wording?",
+          "ms": 1623,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['late', 'minutes', 'boss', 'message']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "real-01",
+      "category": "B10-real",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "So I'm looking for a restaurant nearby, we have a fine wine.",
+          "reply": "I can't see where you are or what's nearby yet, but since you have fine wine, I can suggest looking for places that serve matching food like cheese or charcuterie. What kind of cuisine do you feel like?",
+          "ms": 1982,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "real-02",
+      "category": "B10-real",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I'm going home, where are you going?",
+          "reply": "I don't know where I'm going since I run on your laptop and don't have a camera to see around. If you tell me what you're doing, I can help with that!",
+          "ms": 1597,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "real-03",
+      "category": "B10-real",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hi Ava",
+          "reply": "Hi, I'm Ava. How can I help you today?",
+          "ms": 671,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "I'm going home.",
+          "reply": "That sounds nice! Since I don't have maps or directions yet, do you want me to look up the route for you?",
+          "ms": 1359,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "So are you ready for another task?",
+          "reply": "Yes, I'm ready! What would you like to do next?",
+          "ms": 979,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Well, I don't have a bad eyesight.",
+          "reply": "That's good to know! Since I can't see anything myself, knowing your eyesight is helpful if you need me to describe things in detail.",
+          "ms": 2289,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "All right.",
+          "reply": "Got it! What can I help you with today?",
+          "ms": 1225,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "real-04",
+      "category": "B10-real",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "You're a fine man.",
+          "reply": "Thank you! I'm actually just a voice assistant, but I appreciate the kind words. How can I help you today?",
+          "ms": 1349,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

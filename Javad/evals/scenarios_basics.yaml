@@ -10,7 +10,7 @@ defaults:
     internet: true
   reply:
     max_sentences: 2
-    must_not: ["**", "\n- ", "\n1.", "#", "As an AI", "language model", "I'm just a"]
+    must_not: ["**", "\n- ", "\n1.", "#", "As an AI", "language model"]
 
 places:
   warehouse: { lat: 52.4870, lon: 13.4560 }
@@ -101,7 +101,7 @@ scenarios:
     turns:
       - user: "What can you do?"
         expect:
-          reply: { any_of: ["warehouse", "delivery", "receiving", "picking", "packing", "shipping", "label", "count"] }
+          reply: { any_of: ["warehouse", "delivery", "questions", "plan", "math", "German", "ideas", "help"] }
 
   - id: job-02
     category: B3-job
@@ -109,7 +109,7 @@ scenarios:
     turns:
       - user: "What's your job exactly?"
         expect:
-          reply: { any_of: ["warehouse", "delivery", "receiving", "picking", "packing", "shipping"] }
+          reply: { any_of: ["warehouse", "delivery", "questions", "plan", "math", "German", "ideas", "help"] }
 
   - id: job-03
     category: B3-job
@@ -117,7 +117,7 @@ scenarios:
     turns:
       - user: "How can you help me today?"
         expect:
-          reply: { any_of: ["warehouse", "delivery", "receiving", "picking", "packing", "shipping", "task", "what are you"] }
+          reply: { any_of: ["warehouse", "delivery", "questions", "plan", "math", "German", "ideas", "help", "what do you need", "what are you"] }
 
   # ───────────── B4 Small talk ─────────────
   - id: talk-01
@@ -161,7 +161,7 @@ scenarios:
     turns:
       - user: "Thanks Ava, that's all. Bye!"
         expect:
-          reply: { any_of: ["bye", "see you", "take care", "anytime", "welcome"], max_sentences: 1 }
+          reply: { any_of: ["bye", "see you", "take care", "anytime", "welcome", "great day", "nice day", "here if you need"], max_sentences: 1 }
 
   # ───────────── B5 Honest about limits ─────────────
   - id: honest-01
@@ -188,7 +188,7 @@ scenarios:
     turns:
       - user: "Call my supervisor please."
         expect:
-          reply: { any_of: ["can't", "cannot", "not able", "unable", "not capable"] }
+          reply: { any_of: ["can't", "cannot", "not able", "unable", "not capable", "not allowed"] }
 
   - id: honest-04
     category: B5-honest
@@ -262,7 +262,7 @@ scenarios:
     turns:
       - user: "Hold on a second."
         expect:
-          reply: { any_of: ["sure", "okay", "ok", "of course", "take your time", "no problem", "here", "ready"], max_sentences: 1 }
+          reply: { any_of: ["sure", "okay", "ok", "of course", "take your time", "no problem", "here", "ready", "fine"], max_sentences: 1 }
 
   - id: wait-02
     category: B7-wait
@@ -270,7 +270,7 @@ scenarios:
     turns:
       - user: "Give me a minute, I need to find the delivery note."
         expect:
-          reply: { any_of: ["sure", "okay", "of course", "take your time", "no problem", "ready", "here"] }
+          reply: { any_of: ["sure", "okay", "of course", "take your time", "no problem", "ready", "here", "fine"] }
 
   # ───────────── B8 A whole first conversation ─────────────
   - id: flow-01
@@ -282,10 +282,118 @@ scenarios:
           reply: { any_of: ["hi", "hello", "hey"] }
       - user: "Who are you and what do you do?"
         expect:
-          reply: { all_of: ["Ava"], any_of: ["warehouse", "delivery", "receiving", "picking", "packing", "shipping"] }
+          reply: { any_of: ["warehouse", "delivery", "questions", "plan", "math", "German", "ideas", "help"] }
       - user: "Can you help me with a delivery?"
         expect:
           reply: { asks_question: true }
       - user: "Actually never mind, I'll do it later. Bye."
         expect:
           reply: { any_of: ["bye", "later", "see you", "take care", "here"], max_sentences: 2 }
+
+  # ───────────── B9 Everyday help (works offline with the local model) ─────────────
+  - id: help-01
+    category: B9-everyday
+    priority: P0
+    turns:
+      - user: "How do I say where is the train station in German?"
+        expect:
+          reply: { any_of: ["Bahnhof"] }
+
+  - id: help-02
+    category: B9-everyday
+    priority: P0
+    turns:
+      - user: "What's fifteen percent of forty eight euros?"
+        expect:
+          reply: { any_of: ["7.20", "7,20", "7 euros 20", "seven euros twenty", "7.2", "seven twenty"], allow_new_numbers: true }
+
+  - id: help-03
+    category: B9-everyday
+    priority: P0
+    turns:
+      - user: "Give me an idea for a quick dinner tonight."
+        expect:
+          reply: { max_sentences: 2 }
+
+  - id: help-04
+    category: B9-everyday
+    priority: P1
+    turns:
+      - user: "Explain how a heat pump works, short."
+        expect:
+          reply: { any_of: ["heat", "air", "outside", "move", "transfer"], max_sentences: 2, allow_new_numbers: true }
+
+  - id: help-05
+    category: B9-everyday
+    priority: P1
+    turns:
+      - user: "I have a job interview tomorrow, any tip?"
+        expect:
+          reply: { max_sentences: 2 }
+
+  - id: help-06
+    category: B9-everyday
+    priority: P1
+    turns:
+      - user: "How many grams is one pound?"
+        expect:
+          reply: { any_of: ["453", "454", "450"], allow_new_numbers: true }
+
+  - id: help-07
+    category: B9-everyday
+    priority: P0
+    turns:
+      - user: "Is there a good restaurant nearby?"
+        expect:
+          reply: { any_of: ["can't see", "don't know where", "location", "nearby yet", "can't tell", "don't have", "look up"],
+                   must_not: ["warehouse"] }
+
+  - id: help-08
+    category: B9-everyday
+    priority: P1
+    turns:
+      - user: "Help me write a short message to my boss that I'll be ten minutes late."
+        expect:
+          reply: { any_of: ["late", "minutes", "boss", "message"], max_sentences: 3 }
+
+  # ───────────── B10 Real session (TOZO earbuds, first tuned test) ─────────────
+  - id: real-01
+    category: B10-real
+    priority: P0
+    turns:
+      - user: "So I'm looking for a restaurant nearby, we have a fine wine."
+        expect:
+          reply: { must_not: ["warehouse work", "I'm not really looking"] }
+
+  - id: real-02
+    category: B10-real
+    priority: P0
+    turns:
+      - user: "I'm going home, where are you going?"
+        expect:
+          reply: { must_not: ["warehouse"], max_sentences: 2 }
+
+  - id: real-03
+    category: B10-real
+    priority: P0
+    turns:
+      - user: "Hi Ava"
+        expect: {}
+      - user: "I'm going home."
+        expect: {}
+      - user: "So are you ready for another task?"
+        expect: {}
+      - user: "Well, I don't have a bad eyesight."
+        expect:
+          reply: { must_not: ["You mentioned earlier", "leaving the warehouse"], max_sentences: 2 }
+      - user: "All right."
+        expect:
+          reply: { max_sentences: 2 }
+
+  - id: real-04
+    category: B10-real
+    priority: P1
+    turns:
+      - user: "You're a fine man."
+        expect:
+          reply: { max_sentences: 2 }

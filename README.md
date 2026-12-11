@@ -1,94 +1,43 @@
-# Ava: a private voice assistant that runs in your backpack
+# Ava — A city guide in your backpack
 
-<!--
-  DEMO VIDEO GOES HERE.
-  On github.com: edit this file, drag ava_demo.mp4 into the editor, and GitHub
-  inserts a https://github.com/user-attachments/assets/... link that plays inline.
-  Put that link on the line below and delete the poster image.
--->
-<p align="center">
-  <a href="docs/media/ava-demo.mp4"><img src="docs/media/ava-demo-poster.jpg" alt="Ava demo: the Ava app on a phone next to a live diagram of the local AI pipeline" width="100%"></a><br>
-  <sub>▶ Click to watch the demo (77 s)</sub>
-</p>
+**Explore a city by talking to Ava.** Ask about a landmark, check whether it’s open, or get walking directions without switching between your camera, browser, and map.
 
-<p align="center">
-  <b>Talk to her. She listens, thinks and answers, and none of it leaves your hardware.</b><br>
-  Phone = ears and voice · Laptop in the backpack = the brain · No cloud AI
-</p>
+## One walk in Berlin
 
----
+1. **Get your bearings.** Ask “Where am I?” Ava uses your phone’s location.
+2. **Look around.** Point your camera at a building and ask “What’s this?” Follow up with “Is it open today?”
+3. **Keep walking.** Say “Take me to the nearest café” and hear the turns as you walk.
 
-## Why
+## Planned demo architecture
 
-Voice assistants send everything you say to someone else's servers. That rules them out for the people who would benefit most: drivers and warehouse workers handling customer data, and blind or low-vision people who need a guide all day, not just for one query.
+The phone captures audio, location, and camera snapshots on demand. A laptop in your backpack runs speech recognition, reasoning, vision, voice synthesis, and Berlin map queries. Optional web lookups send search queries and page requests over the internet.
 
-Ava does the same job locally. The phone is only a microphone, speaker, camera and GPS. Speech recognition, reasoning and the voice all run on a laptop in a backpack, connected over the phone's hotspot. **No cloud LLM, speech or vision APIs.** The only thing allowed online is web search, and only when you ask for it.
+```mermaid
+flowchart LR
+    PWA["Phone PWA · Rust/Yew<br/>Mic, camera, GPS, captions, and routes"]
 
-## The demo: a delivery driver's day
+    subgraph Laptop["Backpack laptop"]
+        Backend["Ava backend · FastAPI + Pipecat<br/>Whisper speech recognition · Kokoro voice"]
+        LLM["Local LLM · Qwen3-VL-8B<br/>Ollama in Docker · reasoning and vision"]
+        Maps["Berlin maps · OpenStreetMap<br/>Nominatim + GraphHopper"]
+    end
 
-A driver for a laundry pickup-and-delivery service has 10 stops on a Friday across Berlin: 5 pickups and 5 deliveries, each with a customer, address, items, time window and notes. With both hands on the wheel or full of laundry bags, they just talk:
-
-- *"What's today?"* gives the day at a glance. *"What's next?"* gives the next stop, its address and its place in the route.
-- *"What's in the order for the Millers?"* or *"When is the delivery to Frau Keller?"*: Ava answers from the real order book.
-- *"There's a stain on one of the shirts in order 4523"*: Ava flags it on the order, so the laundry staff see it later without calling the driver.
-
-Every reply in the video is the live engine's answer, generated from the order book while recording. Nothing she says is scripted. (The video was rendered with Llama 3.2 3B and a built-in macOS voice; the production setup uses qwen3.5 0.8B and MeloTTS.)
-
-## Where else she works
-
-| | |
-|---|---|
-| **Warehouse picking** | Walks a worker through an order line by line: aisle, shelf, bin, quantity. If a bin is empty, she flags it and offers the overflow location. |
-| **Street guide for blind users** | Finds a shop, pharmacy or cash machine on a Berlin main street and guides step by step, announcing each crossing and whether it has a sound signal and tactile paving. |
-| **Smart glasses** | The same pipeline, with the phone swapped for glasses, so hands stay free. |
-
-## How it works
-
-```
- PHONE (Ava app)                        LAPTOP · ALL LOCAL
- ┌───────────────┐   audio   ┌──────────────┐   ┌─────────────────┐   ┌────────────────────┐
- │ mic · speaker │ ────────▶ │ Speech→text  │ ─▶│ Ava agent       │ ─▶│ Tools              │
- │ camera · GPS  │           │ Whisper      │   │ qwen3.5 0.8B    │   │ route & order book │
- └───────────────┘           └──────────────┘   │ via Ollama      │   │ web search (opt-in)│
-         ▲                                      └────────┬────────┘   └────────────────────┘
-         │            voice           ┌──────────────┐   │
-         └─────────────────────────── │ Text→voice   │ ◀─┘
-                                      │ MeloTTS      │
-                                      └──────────────┘
+    PWA <-->|"WebRTC over local Wi-Fi<br/>Audio and data"| Backend
+    Backend <-->|"Conversation, images, and tool calls"| LLM
+    Backend <-->|"Places and walking routes"| Maps
+    Backend -->|"Optional search via SearXNG and page fetches"| Web["Public web"]
 ```
 
-Exactly three local models, with no fallback to the cloud. If a model hangs, Ava says so honestly.
+Run `just mock` to test the UI with a mock backend at `http://localhost:8787`. [Mock setup](chriamue/mock-server/README.md)
 
-- **Ava app:** a progressive web app written in Rust (Yew, compiled to WebAssembly), packaged with Tauri as a native app. It runs on any phone browser.
-- **Speech to text:** Whisper (faster-whisper), with voice activity detection and noise reduction tuned for a noisy room.
-- **The agent:** qwen3.5 0.8B through Ollama. Questions where a wrong answer would hurt (*what's next*, *what's today*, *show me the orders*) go through deterministic fast paths that answer straight from the order book in 0 ms. Free-form questions go to the model, with the real route data injected as ground truth, so it rephrases facts instead of inventing them.
-- **Memory that matters:** order status and flags are kept per order and persist across restarts. What the driver reports in the morning is there when staff ask in the afternoon.
-- **Text to voice:** MeloTTS, running locally. Replies are kept to one or two sentences, and short filler clips in the same voice cover the thinking time.
+## Screenshots
 
-The full architecture model (C4, Structurizr) is in [`architecture/`](architecture/).
+![Ava home screen](docs/screenshots/01-home.png)
 
-## Tested, not assumed
+![Ava recording with a brighter aurora](docs/screenshots/02-recording.png)
 
-- **50 driver interactions** were written and run against the live system. They found and fixed three real bugs: a wrong "last stop" answer, a dropped time, and an incomplete pickup list.
-- **The big speed fix:** turning off the model's hidden "thinking" mode cut replies from 38–180 s to **0.8–3 s**.
-- **A scenario-based eval suite** (130+ scenarios) checks tool calls, required and forbidden phrases, reply length, latency, and that Ava never states a number missing from her data. Tuning against it took the basics set (greeting, small talk, honesty, asking for clarification) from 8/31 to 37/43, and the blind-user guide to 18/18.
+![Ava speaking with a violet aurora](docs/screenshots/03-speaking.png)
 
-## Hardware
+![Ava server settings](docs/screenshots/04-settings.png)
 
-- A MacBook in a backpack (built on an M1 with 16 GB and an M4 Pro with 24 GB)
-- Any smartphone, connected over its own hotspot
-
-## Docs
-
-- Plan and decisions: [docs/PLAN.md](docs/PLAN.md)
-- Phone ↔ laptop interface: [docs/CONTRACT.md](docs/CONTRACT.md)
-- Team tracks: [Brain](docs/tracks/A-brain.md) · [Body and map](docs/tracks/B-phone.md) · [Story](docs/tracks/C-story.md)
-
-## Team
-
-Built in one day at LocalHack Berlin, December 2026.
-
-- **Amin**: the voice engine (speech, agent, voice, server) and the driver scenario
-- **Christian**: the Ava app and the architecture model
-- **Sofiia**: Ava's look and design
-- **Javad**: use cases, evals and tuning, the guide and warehouse agents, the demo
+[Architecture](architecture/README.md) · [Build plan](docs/PLAN.md) · [Interfaces](docs/CONTRACT.md) · [Brain](docs/tracks/A-brain.md) · [Phone and maps](docs/tracks/B-phone.md) · [Demo and pitch](docs/tracks/C-story.md)

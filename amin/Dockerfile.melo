@@ -19,7 +19,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --default-timeout=120 --retries 10 \
       "git+https://github.com/myshell-ai/MeloTTS.git" \
- && pip uninstall -y unidic
+ && pip uninstall -y unidic \
+ && python -c "import MeCab; MeCab.Tagger().parse('test')"
 # ^ Melo only needs a MeCab dictionary because it imports its Japanese module
 #   at startup. Without the full `unidic` package (526 MB download), MeCab falls
 #   back to the bundled `unidic_lite`. Ava speaks English only.

@@ -60,15 +60,49 @@ def melo_tts(text):
     return a[max(0, nz[0] - 800): nz[-1] + 1600] if len(nz) else a
 
 
+VOICES = {"driver": "Daniel", "picker": "Reed", "lena": "Karen"}   # person voices (macOS); Ava = MeloTTS
+SCENE_GAP_S = 1.2
+
+
 def load_scenario(path):
-    turns = []
+    """Lines: '## Scene title | agent=driver|warehouse|guide' starts a scene; 'Name: text' is a turn;
+    'Ava: text' right after a turn overrides the reply, or on its own is Ava speaking unprompted."""
+    items = []
     for raw in Path(path).read_text().splitlines():
         raw = raw.strip()
-        if not raw or raw.startswith("#") or ":" not in raw:
-            continue
-        who, text = raw.split(":", 1)
-        turns.append((who.strip(), text.strip()))
-    return turns
+        if raw.startswith("##"):
+            title, _, opts = raw[2:].partition("|")
+            items.append(("scene", title.strip(), opts.strip().removeprefix("agent=").strip() or "driver"))
+        elif raw and not raw.startswith("#") and ":" in raw:
+            who, text = raw.split(":", 1)
+            items.append(("turn", who.strip(), text.strip()))
+    return items
+
+
+def make_agents(model):
+    import agent
+    import seed_route
+    sys.path[:0] = [str(ROOT / "Javad" / "tuned"), str(ROOT / "Javad" / "warehouse"), str(ROOT / "Javad" / "guide")]
+    if model:
+        agent.PRIMARY_MODEL = model
+    driver = agent.default_agent
+    driver.model = model or driver.model
+    driver.reset()
+    driver.seed_route(seed_route.ORDERS)              # fresh order book every run
+    agents = {"driver": driver}
+
+    def lazy(name):
+        if name not in agents:
+            if name == "warehouse":
+                import warehouse_agent
+                warehouse_agent.install(agent, model)
+                agents[name] = agent.WarehouseAgent(model)
+            elif name == "guide":
+                import guide_agent
+                guide_agent.install(agent, model)
+                agents[name] = agent.GuideAgent(model)
+        return agents[name]
+    return lazy
 
 
 def main():
@@ -77,48 +111,65 @@ def main():
     ap.add_argument("--ava-voice", default="melo", help="melo (Ava's real voice) or a macOS voice name")
     ap.add_argument("--model", default=None, help="override the engine's model (default: qwen3.5:0.8b)")
     a = ap.parse_args()
-    scenario = load_scenario(a.scenario)
+    items = load_scenario(a.scenario)
+    get_agent = make_agents(a.model)
 
-    import agent
-    import seed_route
-    ava = agent.default_agent
-    if a.model:
-        ava.model = a.model
-    ava.reset()
-    ava.seed_route(seed_route.ORDERS)                 # fresh order book every run
-
-    turns = []                                         # (label, line, reply, ms)
-    for i, (who, text) in enumerate(scenario):
-        if who.lower() == "ava":
+    plan, cur = [], "driver"                           # plan: ("scene", title) | ("turn", who, line, reply, ms)
+    for i, it in enumerate(items):
+        if it[0] == "scene":
+            cur = it[2]
+            plan.append(("scene", it[1]))
+            print(f"\n== {it[1]} ({cur})")
             continue
-        nxt = scenario[i + 1] if i + 1 < len(scenario) else None
-        if nxt and nxt[0].lower() == "ava":
-            reply, ms = nxt[1], None
+        _, who, text = it
+        prev_is_person = i > 0 and items[i - 1][0] == "turn" and items[i - 1][1].lower() != "ava"
+        if who.lower() == "ava":
+            if not prev_is_person:                     # Ava speaking unprompted (e.g. closing line)
+                plan.append(("turn", None, None, text, None))
+            continue
+        nxt = items[i + 1] if i + 1 < len(items) else None
+        if nxt and nxt[0] == "turn" and nxt[1].lower() == "ava":
+            reply, ms = nxt[2], None
         else:
-            r = ava.say(text)
+            r = get_agent(cur).say(text)
             reply, ms = r["reply"], r.get("ms")
-        turns.append((who, text, reply, ms))
+        plan.append(("turn", who, text, reply, ms))
         print(f"{who:>8}: {text}\n     Ava: {reply}   [{ms} ms]")
 
     ava_tts = melo_tts if a.ava_voice == "melo" else (lambda t: say_tts(t, a.ava_voice))
     track, timeline, t = [np.zeros(int(SR * 0.8))], [], 0.8
-    for who, line, reply, _ in turns:
-        for kind, text in (("worker", line), ("ava", reply)):
-            if kind == "ava":
+    for p in plan:
+        if p[0] == "scene":
+            if t > 1:
+                track.append(np.zeros(int(SR * SCENE_GAP_S)))
+                t += SCENE_GAP_S
+            timeline.append({"who": "scene", "text": p[1], "start": round(t, 2), "end": round(t, 2)})
+            continue
+        _, who, line, reply, _ = p
+        parts = ([("worker", line)] if line else []) + [("ava", reply)]
+        for kind, text in parts:
+            if kind == "ava" and line:
                 timeline.append({"who": "think", "start": round(t, 2), "end": round(t + THINK_S, 2)})
                 track.append(np.zeros(int(SR * THINK_S)))
                 t += THINK_S
-            audio = ava_tts(text) if kind == "ava" else say_tts(text, PERSON_VOICE)
-            label = "Ava" if kind == "ava" else who
-            timeline.append({"who": kind, "label": label, "text": text,
+            audio = ava_tts(text) if kind == "ava" else say_tts(text, VOICES.get(who.lower(), "Daniel"))
+            timeline.append({"who": kind, "label": "Ava" if kind == "ava" else who, "text": text,
                              "start": round(t, 2), "end": round(t + len(audio) / SR, 2)})
             track += [audio, np.zeros(int(SR * GAP_S))]
             t += len(audio) / SR + GAP_S
     out = np.concatenate(track)
     sf.write(HERE / "demo.wav", out / max(1e-9, np.abs(out).max()) * 0.9, SR)
     (HERE / "timeline.js").write_text("const TIMELINE = " + json.dumps(timeline, indent=1, ensure_ascii=False) + ";\n")
-    (HERE / "transcript.md").write_text("\n".join(
-        f"**{w}:** {l}  \n**Ava:** {r}" + (f"  _({ms} ms)_" if ms is not None else "") + "\n" for w, l, r, ms in turns))
+    lines = []
+    for p in plan:
+        if p[0] == "scene":
+            lines.append(f"\n### {p[1]}\n")
+        else:
+            _, who, line, reply, ms = p
+            if line:
+                lines.append(f"**{who}:** {line}  ")
+            lines.append(f"**Ava:** {reply}" + (f"  _({ms} ms)_" if ms is not None else "") + "\n")
+    (HERE / "transcript.md").write_text("\n".join(lines))
     print(f"\ndemo.wav: {t:.1f} s, {len(timeline)} timeline entries · transcript.md written")
 
 

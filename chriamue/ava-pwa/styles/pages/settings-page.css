@@ -1,0 +1,9 @@
+.settings-page { @apply text-sm; }
+.settings-page__form { @apply flex flex-col gap-3; }
+.settings-page__input { @apply w-full; }
+.settings-page__help { @apply text-base-content/60 text-xs; }
+.settings-page__actions { @apply flex flex-wrap gap-2; }
+.settings-page__actions button:hover { @apply brightness-110; }
+.settings-page__actions button:active { @apply scale-95; }
+.settings-page__endpoint { @apply mt-4 break-all text-base-content/60 text-xs; }
+.settings-page__feedback { @apply mt-3; }

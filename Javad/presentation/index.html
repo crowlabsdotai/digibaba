@@ -30,6 +30,8 @@
   .cap b { font-weight:600; margin-right:6px; }
   .cap.worker b { color:var(--user); } .cap.ava b { color:var(--ava); }
   .cap.ava { align-self:flex-end; border:1px solid #4a3a6e; }
+  .scene { margin-top:14px; font-size:22px; font-weight:600; color:var(--ava); min-height:30px; transition:opacity .4s; }
+  .scene:empty { opacity:0; }
   .badges { display:flex; gap:10px; flex-wrap:wrap; }
   .badge { border:1px solid var(--line); color:var(--muted); padding:6px 12px; border-radius:999px; font-size:14px; }
   #start { position:fixed; right:18px; bottom:16px; background:var(--ava); color:#1a1530; border:0; padding:10px 18px; border-radius:10px; font-weight:700; cursor:pointer; }
@@ -44,6 +46,7 @@
     <div>
       <h1><span>Ava</span>: a private voice assistant</h1>
       <div class="sub">Phone = ears &amp; voice · Laptop in the backpack = the brain · No cloud AI</div>
+      <div id="scene" class="scene"></div>
     </div>
 
     <svg viewBox="0 0 900 330" aria-label="Architecture">
@@ -53,9 +56,9 @@
 
       <g class="box" id="b-phone"><rect x="20" y="105" width="142" height="120"/><text x="38" y="145">Ava PWA</text><text class="small" x="38" y="168">mic · speaker</text><text class="small" x="38" y="188">camera · GPS</text></g>
       <g class="box" id="b-stt"><rect x="236" y="60" width="190" height="90"/><text x="254" y="98">Speech → text</text><text class="small" x="254" y="122">Whisper · on the laptop</text></g>
-      <g class="box" id="b-llm"><rect x="466" y="60" width="200" height="90"/><text x="484" y="98">Ava agent</text><text class="small" x="484" y="122">small local LLM · Ollama</text></g>
+      <g class="box" id="b-llm"><rect x="466" y="60" width="200" height="90"/><text x="484" y="98">Ava agent</text><text class="small" x="484" y="122">qwen3.5 0.8B · Ollama</text></g>
       <g class="box" id="b-tools"><rect x="706" y="60" width="170" height="90"/><text x="724" y="98">Tools</text><text class="small" x="724" y="122">route · orders · search</text></g>
-      <g class="box" id="b-tts"><rect x="466" y="185" width="200" height="90"/><text x="484" y="223">Text → voice</text><text class="small" x="484" y="247">local voice</text></g>
+      <g class="box" id="b-tts"><rect x="466" y="185" width="200" height="90"/><text x="484" y="223">Text → voice</text><text class="small" x="484" y="247">MeloTTS · local</text></g>
 
       <path id="a1" class="arrow" d="M162,140 C200,140 200,105 236,105"/>
       <path id="a2" class="arrow" d="M426,105 L466,105"/>
@@ -64,7 +67,7 @@
       <path id="a5" class="arrow" d="M466,230 C300,230 220,195 162,195"/>
     </svg>
 
-    <div class="badges"><span class="badge">🔒 voice never leaves the device</span><span class="badge">📦 answers from the real order book</span><span class="badge">🧩 small local models, no cloud fallback</span></div>
+    <div class="badges"><span class="badge">🔒 voice never leaves the device</span><span class="badge">📦 answers from the real order book</span><span class="badge">🧩 3 small local models, no cloud fallback</span></div>
 
     <div class="captions" id="captions"></div>
   </div>
@@ -84,9 +87,12 @@
   };
   let shown = -1;
   function render(t) {
+    const sc = TIMELINE.filter(x => x.who === "scene" && x.start <= t).pop();
+    const sceneEl = document.getElementById("scene");
+    if (sceneEl.textContent !== (sc ? sc.text : "")) { sceneEl.textContent = sc ? sc.text : ""; caps.innerHTML = ""; shown = -1; }
     const e = TIMELINE.find(x => t >= x.start && t < x.end + 0.35);
     on(e ? stageFor(e, t) : []);
-    const idx = TIMELINE.findIndex(x => x.text && t >= x.start && t < x.end + 0.35);
+    const idx = TIMELINE.findIndex(x => x.text && x.who !== "scene" && t >= x.start && t < x.end + 0.35);
     if (idx !== -1 && idx !== shown) {
       shown = idx; const x = TIMELINE[idx];
       const div = document.createElement("div");

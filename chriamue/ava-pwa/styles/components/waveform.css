@@ -1,0 +1,6 @@
+.waveform { @apply relative flex items-center justify-center gap-1 h-20 w-64 sm:w-96 mx-auto; }
+.waveform::before { content: ""; @apply absolute inset-x-0 top-1/2 h-px bg-primary/30; }
+.waveform__bar { @apply relative block w-0.5 rounded-full bg-primary-content; height: var(--bar-height); box-shadow: 0 0 0.65rem var(--color-primary), 0 0 0.2rem var(--color-base-content); opacity: 0.65; }
+.waveform--active .waveform__bar { animation: voice-pulse 850ms ease-in-out infinite alternate; animation-delay: var(--bar-delay); opacity: 1; }
+@keyframes voice-pulse { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .waveform--active .waveform__bar { animation: none; } }

@@ -20,7 +20,7 @@ See the [Tauri development guide](https://v2.tauri.app/develop/).
 
 - `src/app.rs`: application entry component.
 - `src/pages/`: full-page compositions, starting with `HomePage`.
-- `src/components/`: reusable UI, starting with `Avatar`.
+- `src/components/`: reusable UI, `Avatar`, `Brand`, `ConnectionStatus`, `Navigation`, `Waveform`, `VoiceControls`, and shared SVG icons.
 - `assets/images/`: transparent Ava avatar portrait.
 - `styles/index.css`: imports-only CSS entry point.
 - `styles/base/`, `styles/components/`, `styles/pages/`: BEM styles using Tailwind `@apply` and DaisyUI theme tokens.
@@ -30,7 +30,9 @@ Trunk compiles `styles/index.css` directly through `tailwind-css-extra`, which b
 Tailwind CSS and DaisyUI. The tool version is pinned in `Trunk.toml`; Trunk downloads
 it on first use. No Node.js, npm, or package manifest is required.
 Trunk also copies `assets/` into the build output. The home page replaces the template
-welcome screen; voice and backend controls are still planned.
+welcome screen; navigation opens preview panels for chat, photos, context, and settings.
+The microphone button toggles a waveform animation preview; it does not record audio.
+The connection indicator remains offline until backend integration is implemented.
 
 The avatar was extracted from the provided reference using the built-in image
 editor with a transparent background. Prompt: preserve the avatar's face, hair,

@@ -1,0 +1,6 @@
+.navigation { @apply absolute z-30 left-3 top-28 flex flex-col gap-3 sm:left-6 sm:top-36 sm:gap-5; }
+.navigation__item { @apply size-11 sm:size-14 border border-transparent text-base-content/70; }
+.navigation__item:hover { @apply bg-base-content/10 text-base-content; }
+.navigation__item:active { @apply scale-95; }
+.navigation__item--active { @apply border-base-content/15 bg-base-content/10 text-base-content; box-shadow: inset 0 0 1.5rem color-mix(in oklch, var(--color-primary) 16%, transparent); }
+.navigation__item--active .icon { filter: drop-shadow(0 0 0.4rem var(--color-primary)); }

@@ -1,0 +1,4 @@
+.connection-status { @apply flex items-center gap-2 text-xs sm:text-base; }
+.connection-status__dot { @apply inline-block size-2.5 rounded-full; }
+.connection-status__dot--online { @apply bg-success; box-shadow: 0 0 1rem var(--color-success); }
+.connection-status__dot--offline { @apply bg-base-content/40; }

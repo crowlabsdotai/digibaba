@@ -1,21 +1,20 @@
-.home-page {
-  @apply relative min-h-svh overflow-hidden bg-base-100;
-  background-image: radial-gradient(ellipse at center, color-mix(in oklch, var(--color-primary) 20%, var(--color-base-100)), var(--color-base-100) 72%);
-}
-
-.home-page__header {
-  @apply relative z-10 p-5 sm:p-8 lg:p-12;
-}
-
-.home-page__title {
-  @apply m-0 text-3xl sm:text-4xl lg:text-5xl font-light tracking-[0.3em];
-}
-
-.home-page__subtitle {
-  @apply mt-1 text-sm sm:text-base lg:text-lg text-base-content/60;
-}
-
-.home-page__portrait {
-  @apply w-full max-w-5xl mx-auto;
-  filter: drop-shadow(0 0 2rem color-mix(in oklch, var(--color-primary) 20%, transparent));
-}
+.home-page { @apply relative isolate min-h-[40rem] h-svh overflow-hidden bg-base-100 text-base-content; background-image: radial-gradient(ellipse at center, color-mix(in oklch, var(--color-primary) 16%, var(--color-base-100)), var(--color-base-100) 75%); }
+.home-page::after { content: ""; @apply absolute inset-x-0 bottom-0 h-1/2 pointer-events-none; background: linear-gradient(transparent, var(--color-base-100) 95%); }
+.home-page__header { @apply absolute inset-x-0 top-0 z-30 flex items-start justify-between p-5 sm:p-8 lg:p-10; }
+.home-page__portrait { @apply absolute inset-0 flex justify-center items-end pointer-events-none; }
+.home-page__portrait .avatar { @apply w-auto h-full max-w-none object-cover; mask-image: linear-gradient(to bottom, black 80%, transparent); }
+.home-page__halo { @apply absolute top-[8%] left-1/2 w-[84%] max-w-5xl aspect-square rounded-full border border-primary/80 -translate-x-1/2; box-shadow: 0 0 0.7rem var(--color-primary), inset 0 0 0.5rem var(--color-primary); }
+.home-page__conversation { @apply absolute z-20 bottom-4 sm:bottom-6 inset-x-0 text-center; }
+.home-page__voice-state { @apply mt-0 mb-4 text-base sm:text-xl text-base-content/80; }
+.home-page__hint { @apply mt-3 text-xs text-base-content/50; }
+.home-page__panel { @apply absolute z-40 left-16 right-3 top-24 sm:left-auto sm:right-8 sm:w-96 border border-base-content/15 bg-base-100/95 p-5 shadow-xl backdrop-blur-xl; }
+.home-page__panel-header { @apply flex items-center justify-between gap-4 mb-4; }
+.home-page__panel-header h2 { @apply text-xl font-medium; }
+.home-page__panel-header button:hover { @apply bg-base-content/10; }
+.home-page__panel-header button:active { @apply scale-95; }
+.home-page__form { @apply flex flex-col gap-4; }
+.home-page__form p, .home-page__panel > p { @apply text-sm text-base-content/70; }
+.home-page__input { @apply w-full min-h-28; }
+.home-page__settings { @apply grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm; }
+.home-page__settings dt { @apply text-base-content/60; }
+@media (min-aspect-ratio: 3/2) { .home-page__portrait .avatar { @apply h-auto w-full max-w-5xl; transform: translateY(15%); } }

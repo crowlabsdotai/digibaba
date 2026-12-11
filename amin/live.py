@@ -21,11 +21,16 @@ import os
 import glob
 import random
 import threading
+import concurrent.futures
 import base64
+import select
 import urllib.request
 
 import numpy as np
 import soundfile as sf
+import noisereduce as nr
+
+NOISE_PROFILE = None  # set from the real room noise sample at calibration time
 
 SERVER = "http://localhost:8787"
 FILLER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "fillers")
@@ -89,6 +94,32 @@ def _post_form(path: str, fields: dict):
         return resp.read(), dict(resp.headers.items())
 
 
+def drain_stale_audio(proc):
+    """
+    Wilson (crowlabsdotai/Wilson) guards playback with an is_playing_tts flag
+    so wake/sleep detection and transcription don't fire on stale or
+    self-generated audio while a reply is speaking. We don't have a separate
+    audio-reading thread (afplay blocks the whole main loop already, so
+    nothing processes frames WHILE playing) - but ffmpeg keeps writing mic
+    PCM to its pipe in the background during that block regardless, so by
+    the time afplay returns, the pipe holds several seconds of BACKLOGGED,
+    stale audio (which may include mic bleed of the agent's own voice).
+    Without this, that backlog gets processed as if it just happened the
+    moment we resume reading. Drain it first.
+    """
+    drained_bytes = 0
+    while True:
+        ready, _, _ = select.select([proc.stdout], [], [], 0)  # non-blocking check
+        if not ready:
+            break
+        chunk = proc.stdout.read(FRAME_SAMPLES * 2)
+        if not chunk:
+            break
+        drained_bytes += len(chunk)
+    if drained_bytes:
+        print(f"[live] drained {drained_bytes} bytes of stale audio buffered during playback")
+
+
 def play_random_filler():
     """Play a short 'hmm, let me check' style clip - like Wilson's asset/audios/gaps/,
     but generated locally with our own TTS voice (see server.py's generate_fillers())."""
@@ -98,9 +129,28 @@ def play_random_filler():
     subprocess.run(["afplay", random.choice(clips)])
 
 
+def split_sentences(text: str) -> list[str]:
+    """Split on sentence boundaries, keeping the punctuation. Simple regex -
+    good enough for TTS pacing, not meant to be linguistically perfect."""
+    import re
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    return [p for p in parts if p]
+
+
 def send_utterance(pcm_int16: np.ndarray):
+    audio_float = pcm_int16.astype(np.float32) / 32768.0
+
+    # Spectral-gating noise reduction (crowded-venue use case) using the real
+    # room noise sample captured at calibration time - same library Wilson
+    # (crowlabsdotai/Wilson) lists as a dependency for this exact purpose.
+    if NOISE_PROFILE is not None and len(NOISE_PROFILE) > 0:
+        try:
+            audio_float = nr.reduce_noise(y=audio_float, sr=SAMPLE_RATE, y_noise=NOISE_PROFILE)
+        except Exception as e:
+            print(f"  [noise reduction skipped: {e}]")
+
     buf = io.BytesIO()
-    sf.write(buf, pcm_int16.astype(np.float32) / 32768.0, SAMPLE_RATE, format="WAV")
+    sf.write(buf, audio_float, SAMPLE_RATE, format="WAV")
     wav_bytes = buf.getvalue()
 
     t0 = time.time()
@@ -110,17 +160,15 @@ def send_utterance(pcm_int16: np.ndarray):
     heard = json.loads(stt_resp).get("text", "").strip() or "..."
     print(f"  you said: {heard}")
 
-    # Step 2: LLM + TTS run in a background thread (this is the slow, variable part -
-    # we measured anywhere from ~2s to ~10s). If it's not done within FILLER_MIN_WAIT_S,
-    # play a filler clip to cover the gap instead of leaving dead air, then keep waiting.
+    # Step 2: LLM call in a background thread (this is the slow, variable part).
+    # If it's not done within FILLER_MIN_WAIT_S, play a filler clip to cover
+    # the gap instead of leaving dead air, then keep waiting.
     result = {}
 
     def worker():
         try:
             chat_body, _ = _post_form("/chat", {"message": heard})
             result["reply"] = json.loads(chat_body).get("text", "")
-            tts_body, _ = _post_form("/tts", {"text": result["reply"]})
-            result["audio"] = tts_body
         except Exception as e:
             result["error"] = str(e)
 
@@ -131,7 +179,7 @@ def send_utterance(pcm_int16: np.ndarray):
     if thread.is_alive():
         print("  (taking a moment - playing filler)")
         play_random_filler()
-        thread.join()  # wait for the real reply, now that the gap is covered
+        thread.join()
 
     ms = int((time.time() - t0) * 1000)
     if "error" in result:
@@ -139,12 +187,50 @@ def send_utterance(pcm_int16: np.ndarray):
         return
     reply = result.get("reply", "")
     print(f"  agent:    {reply}")
-    print(f"  latency:  {ms}ms")
+    print(f"  latency (to text):  {ms}ms")
 
-    out_path = "/tmp/live_reply.wav"
-    with open(out_path, "wb") as f:
-        f.write(result.get("audio", b""))
-    subprocess.run(["afplay", out_path])
+    # Step 3: sentence-pipelined TTS. Play sentence 1 the moment it's ready
+    # instead of waiting for the whole reply to synthesize, and synthesize
+    # sentence N+1 WHILE sentence N is still playing (overlapped, not
+    # sequential) - this is what actually makes a multi-sentence reply feel
+    # fast, since MeloTTS's per-call synthesis time can't be reduced further
+    # (tested: GPU/MPS fails outright on this model, CPU thread count has no
+    # effect, text length isn't a clean predictor of synthesis time either).
+    speak_reply(reply)
+
+
+def synthesize_sentence(text: str) -> bytes | None:
+    try:
+        body, _ = _post_form("/tts", {"text": text})
+        return body
+    except Exception as e:
+        print(f"  [tts error on sentence: {e}]")
+        return None
+
+
+def speak_reply(reply: str):
+    """Sentence-pipelined TTS playback: play sentence 1 the moment it's ready
+    instead of waiting for the whole reply to synthesize, and synthesize
+    sentence N+1 WHILE sentence N is still playing (overlapped, not
+    sequential) - this is what actually makes a multi-sentence reply feel
+    fast, since MeloTTS's per-call synthesis time can't be reduced further
+    (tested: GPU/MPS fails outright on this model, CPU thread count has no
+    effect, text length isn't a clean predictor of synthesis time either).
+    Shared by both live replies and the startup greeting."""
+    sentences = split_sentences(reply) or [reply]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as tts_pool:
+        next_future = tts_pool.submit(synthesize_sentence, sentences[0])
+        for i, sentence in enumerate(sentences):
+            audio_bytes = next_future.result()
+            # Kick off the NEXT sentence's synthesis now, before playing this
+            # one, so it's ready (or closer to ready) by the time this finishes.
+            if i + 1 < len(sentences):
+                next_future = tts_pool.submit(synthesize_sentence, sentences[i + 1])
+            if audio_bytes:
+                path = f"/tmp/live_reply_{i}.wav"
+                with open(path, "wb") as f:
+                    f.write(audio_bytes)
+                subprocess.run(["afplay", path])
 
 
 def main():
@@ -153,6 +239,7 @@ def main():
 
     print(f"[live] calibrating noise floor for {CALIBRATION_S}s — stay quiet...")
     noise_frames = []
+    noise_profile_frames = []  # raw frames kept as a real noise sample for noisereduce
     calib_frames_needed = int(CALIBRATION_S * 1000 / FRAME_MS)
     for _ in range(calib_frames_needed):
         raw = proc.stdout.read(FRAME_SAMPLES * 2)
@@ -160,10 +247,33 @@ def main():
             break
         frame = np.frombuffer(raw, dtype=np.int16)
         noise_frames.append(rms(frame))
+        noise_profile_frames.append(frame)
     noise_floor = max(np.mean(noise_frames) if noise_frames else 50.0, 20.0)
     threshold = noise_floor * SPEECH_MULTIPLIER
+    global NOISE_PROFILE
+    NOISE_PROFILE = (
+        np.concatenate(noise_profile_frames).astype(np.float32) / 32768.0
+        if noise_profile_frames else None
+    )
     print(f"[live] noise floor={noise_floor:.1f}, speech threshold={threshold:.1f}")
     print("[live] listening... just talk naturally. Ctrl+C to stop.")
+
+    # Startup greeting (mirrors Wilson's asset/audios/starters/ - a greeting
+    # played on wake) - generated through the real pipeline, not a canned
+    # clip, so it uses the actual persona and reflects whether the agent is
+    # actually reachable before you start talking to it.
+    try:
+        # "what's today" hits the deterministic route-summary fast path in
+        # agent.py - the real seeded route, not a generic LLM greeting that
+        # could hallucinate. This is the actual "driver opens the app" moment.
+        greet_body, _ = _post_form("/chat", {"message": "what's today"})
+        import json as _json
+        greeting = _json.loads(greet_body).get("text", "")
+        if greeting:
+            print(f"[live] agent: {greeting}")
+            speak_reply(greeting)
+    except Exception as e:
+        print(f"[live] startup greeting failed ({e}) - continuing anyway")
 
     buffer = []
     in_speech = False
@@ -196,6 +306,7 @@ def main():
                         print("[live] 🤖 processing...")
                         full = np.concatenate(buffer)
                         send_utterance(full)
+                        drain_stale_audio(proc)
                         print("[live] listening...")
                     else:
                         # Previously this discarded silently - looked like the system was

@@ -3,7 +3,6 @@
 FROM python:3.9-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
     HF_HUB_DISABLE_XET=1
 
 RUN apt-get update \
@@ -11,9 +10,19 @@ RUN apt-get update \
       git build-essential mecab libmecab-dev mecab-ipadic-utf8 curl \
  && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+# CPU-only torch first, then MeloTTS from PyPI only. Long timeouts + cache
+# mount survive flaky venue WiFi.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip \
+ && pip install --default-timeout=120 --retries 10 \
+      torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --default-timeout=120 --retries 10 \
       "git+https://github.com/myshell-ai/MeloTTS.git" \
- && python -m unidic download
+ && pip uninstall -y unidic
+# ^ Melo only needs a MeCab dictionary because it imports its Japanese module
+#   at startup. Without the full `unidic` package (526 MB download), MeCab falls
+#   back to the bundled `unidic_lite`. Ava speaks English only.
 
 WORKDIR /app
 COPY melo_worker.py docker/download_models.py ./

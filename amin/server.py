@@ -27,6 +27,7 @@ import os
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 from fastapi import FastAPI, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import ollama
@@ -38,6 +39,16 @@ from agent import default_agent
 MODEL = "llama3.2:3b"  # LLM only — qwen3.5:0.8b's MLX runner hangs on this machine (confirmed bug, not RAM)
 
 app = FastAPI(title="smart-glasses-backbone")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in os.environ.get(
+        "CORS_ORIGINS",
+        "http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+    ).split(",") if origin.strip()],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    expose_headers=["X-Heard", "X-Reply", "X-Ms"],
+)
 
 # ---------------------------------------------------------------------------
 # Lazy-loaded heavy models (so the server starts fast; models load on first use)

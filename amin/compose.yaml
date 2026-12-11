@@ -1,4 +1,4 @@
-# Ava voice server in Docker, without modifying the Python code.
+# Ava voice server in Docker.
 #
 # Ollama runs natively on the Mac for Metal GPU access:
 #   ollama serve && ollama pull llama3.2:3b
@@ -46,6 +46,7 @@ services:
     network_mode: "service:melo"
     environment:
       OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost}
       HF_HUB_OFFLINE: "1"
     volumes: *models
     depends_on:

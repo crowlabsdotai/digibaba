@@ -18,7 +18,7 @@ replacement; nothing in the harness logic needs to change.
 | Objective | Status |
 |---|---|
 | Voice assistant, local models: STT, LLM (maybe VLM), TTS, with a conversational agent + harness | ✅ built and running: whisper, `qwen3.5:0.8b`, MeloTTS, `agent.py`'s `ConversationAgent` |
-| Mock data: cleany24 online booking, driver has 10 orders/day (id/type/time/person/address/items/notes) for Friday and Saturday | ✅ `seed_route.py` - 20 orders, 10/day, every field present |
+| Mock data: cleany24 online booking, driver has 10 orders/day (id/type/time/person/address/items/notes) | ✅ `seed_route.py` - 40 orders, 10/day across Fri/Sat/Sun/Mon, every field present, varied statuses/notes (not uniformly fresh) |
 | Optimized to NOT be talkative, answer pickup/delivery questions helpfully based on the mock data | ✅ enforced via `num_predict` cap + sentence truncation + an explicit "speaking is the slow part" persona note; verified against real test cases in [`SAMPLES.md`](SAMPLES.md) |
 | Smooth, coherent conversation | ⚠️ mostly - `think=False` fixed the real latency problem (38-180s+ → 0.8-3s). Coherence is good on tested cases after two real bugs were found and fixed (wrong "last stop" claim, a dropped fact, an incomplete pickup list - see `SAMPLES.md`). Residual gaps remain at 0.8B scale: no fuzzy-matching for a misheard order number, no handling for an order number that doesn't exist. Honest, not polished. |
 | VLM | ❌ confirmed broken even with the `think=False` fix (tested with a real image, 23s then timeout) - not root-caused |
@@ -32,9 +32,12 @@ asserted.
 
 The driver has orders to pick up (customer → laundry center, dirty items) and
 deliver (laundry center → customer, clean items), scattered across Berlin,
-across multiple days. `seed_route.py` seeds 20 sample orders: 10 today
-(Friday), 10 tomorrow (Saturday), 5 pickups + 5 deliveries each day, each with
-a customer, address, item list, scheduled time window, and notes.
+across multiple days. `seed_route.py` seeds 40 sample orders across four
+days (Fri/Sat/Sun/Mon), 10/day, 5 pickups + 5 deliveries each, each with a
+customer, address, item list, scheduled time window, and notes. Today
+(Friday) is seeded mid-route on purpose - 3 stops already done, 4 flagged
+with real stain/damage notes - so testing reflects an actual shift in
+progress, not a freshly-reset one.
 
 Ava is the hands-free interface to that order book - she carries state across
 separate conversations (so what a driver says now is there if staff asks about

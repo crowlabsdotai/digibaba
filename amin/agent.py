@@ -81,6 +81,13 @@ def _truncate_to_sentences(text: str, max_sentences: int = 2) -> str:
 PRIMARY_MODEL = "qwen3.5:0.8b"  # LLM and VLM, same model, on Ollama - per explicit requirement
 VLM_MODEL = "qwen3.5:0.8b"
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_state.json")
+
+# Real bug found via 4-day/mid-route testing: next_stop()/route_progress()
+# only treated "delivered"/"picked_up_done" as done, so a "picked_up"
+# pickup order (fully handled, no "done" step beyond that for a pickup)
+# kept showing up as "next" again, and the progress count undercounted.
+# One shared constant so every done-check agrees.
+DONE_STATUSES = ("delivered", "picked_up", "picked_up_done")
 # No fallback model: the requirement is this model and nothing else. Its Ollama
 # MLX runner is confirmed to hang indefinitely on this machine (reproduced
 # repeatedly: isolated, after a full app restart, with an OLLAMA_LLM_LIBRARY
@@ -249,7 +256,7 @@ class ConversationAgent:
         self.route = [o["id"] for o in orders]
         self.orders = {
             o["id"]: {
-                "status": "pending", "items_checked": 0, "flagged": [],
+                "status": o.get("status", "pending"), "items_checked": 0, "flagged": [],
                 "customer": o.get("customer"), "address": o.get("address"),
                 "type": o.get("type"), "items": o.get("items"), "date": o.get("date"),
                 "time": o.get("time"), "notes": o.get("notes", "none"),
@@ -271,13 +278,13 @@ class ConversationAgent:
         else slightly imprecise."""
         for order_id in self._today_route(date):
             order = self.orders.get(order_id, {})
-            if order.get("status") not in ("delivered", "picked_up_done"):
+            if order.get("status") not in DONE_STATUSES:
                 return {"order_id": order_id, **order}
         return None
 
     def route_progress(self, date: str | None = None) -> dict:
         todays = self._today_route(date)
-        done = sum(1 for oid in todays if self.orders.get(oid, {}).get("status") in ("delivered", "picked_up_done"))
+        done = sum(1 for oid in todays if self.orders.get(oid, {}).get("status") in DONE_STATUSES)
         return {"done": done, "total": len(todays)}
 
     def _load_state(self):
@@ -421,7 +428,7 @@ class ConversationAgent:
             remaining = [
                 oid for oid in day_ids
                 if self.orders.get(oid, {}).get("type") == ("pickup" if wants_pickup else "delivery")
-                and self.orders.get(oid, {}).get("status") not in ("delivered", "picked_up_done", "picked_up")
+                and self.orders.get(oid, {}).get("status") not in DONE_STATUSES
             ]
             kind_word = "pickups" if wants_pickup else "deliveries"
             reply = f"{len(remaining)} {kind_word} left {day_word}."
@@ -439,7 +446,7 @@ class ConversationAgent:
         if any(p in lowered_check for p in ("which pickups are done", "which deliveries are done",
                                              "what's done", "whats done", "completed today")):
             day_ids = self._today_route(target_date)
-            done = [oid for oid in day_ids if self.orders.get(oid, {}).get("status") in ("delivered", "picked_up", "picked_up_done")]
+            done = [oid for oid in day_ids if self.orders.get(oid, {}).get("status") in DONE_STATUSES]
             if not done:
                 reply = f"Nothing's been completed {day_word} yet."
             else:
@@ -452,12 +459,23 @@ class ConversationAgent:
         if any(p in lowered_check for p in ("damaged item", "any damage", "any flag", "what did i flag",
                                              "flagged today", "any stains", "any issues", "any problems")):
             day_ids = self._today_route(target_date)
-            flagged_list = [(oid, f) for oid in day_ids for f in self.orders.get(oid, {}).get("flagged", [])]
-            if not flagged_list:
+            # Real bug found via richer mock data: this only checked the
+            # runtime-detected `flagged` list, not the seeded `notes` field -
+            # so a stain/damage note baked into the mock order book still
+            # got reported as "nothing flagged." Both are real issues.
+            issues = []
+            for oid in day_ids:
+                o = self.orders.get(oid, {})
+                for f in o.get("flagged", []):
+                    issues.append((oid, f.get("issue", "issue")))
+                notes = o.get("notes")
+                if notes and notes != "none":
+                    issues.append((oid, notes))
+            if not issues:
                 reply = f"Nothing flagged {day_word}."
             else:
-                parts = [f"#{oid}: {f.get('issue', 'issue')}" for oid, f in flagged_list]
-                reply = f"{len(flagged_list)} flagged {day_word} - " + "; ".join(parts) + "."
+                parts = [f"#{oid}: {issue}" for oid, issue in issues]
+                reply = f"{len(issues)} flagged {day_word} - " + "; ".join(parts) + "."
             self.history.append({"role": "user", "content": user_text})
             self.history.append({"role": "assistant", "content": reply})
             self._trim()

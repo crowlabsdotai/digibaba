@@ -130,3 +130,26 @@ in the free-form AI path, converting that exact question shape to a
 deterministic dictionary lookup fixes it completely and makes it instant.
 Seven such fast paths exist now - this is the actual strategy for
 increasing success rate on this model size, not more prompt tuning.
+
+## Round 5: expanded mock data (40 orders, 4 days, mid-route state)
+
+The first four rounds tested against a freshly-seeded, all-pending route -
+too clean to catch status-counting bugs. Expanded `seed_route.py` to 40
+orders across Fri/Sat/Sun/Mon with Friday seeded mid-route (3 done, 4
+flagged with real notes). This immediately surfaced two more bugs:
+
+**🔧 fixed**: `next_stop()`/`route_progress()` only treated
+`delivered`/`picked_up_done` as "done" - a `picked_up` pickup order (fully
+handled, nothing left for the driver to do) kept being offered again as
+"next," and the done-count was wrong. Also found: 3 different places in
+the code had 3 *slightly different* hand-written tuples for "what counts
+as done," which is exactly how this kind of bug survives - fixed by
+introducing one shared `DONE_STATUSES` constant used everywhere.
+
+**🔧 fixed**: "any damaged items today" only checked the runtime-detected
+`flagged` list, not the `notes` field baked into the seed data - so a
+stain/damage note that was *in the mock data from the start* still got
+reported as "nothing flagged." Now checks both. (Minor new over-inclusion
+as a side effect: a benign logistics note like "customer requested call
+on arrival" also counts as "flagged" - over-reporting is the safe
+direction of this trade-off, documented, not fixed.)

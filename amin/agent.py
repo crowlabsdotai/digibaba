@@ -430,6 +430,39 @@ class ConversationAgent:
             self._trim()
             return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
 
+        # "Which pickups/deliveries are done" + "any damaged/flagged items" -
+        # both found as serious hallucinations via large-scale testing:
+        # claimed "all 5 pickups finished" when only 1 of 5 actually was,
+        # and claimed "no damaged items" when 3 real flags existed. A false
+        # "nothing's wrong" is dangerous - the driver would skip follow-up
+        # on a real problem. Both are plain dict filters, make them exact.
+        if any(p in lowered_check for p in ("which pickups are done", "which deliveries are done",
+                                             "what's done", "whats done", "completed today")):
+            day_ids = self._today_route(target_date)
+            done = [oid for oid in day_ids if self.orders.get(oid, {}).get("status") in ("delivered", "picked_up", "picked_up_done")]
+            if not done:
+                reply = f"Nothing's been completed {day_word} yet."
+            else:
+                reply = f"{len(done)} of {len(day_ids)} done {day_word}: " + ", ".join(f"#{oid}" for oid in done) + "."
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
+
+        if any(p in lowered_check for p in ("damaged item", "any damage", "any flag", "what did i flag",
+                                             "flagged today", "any stains", "any issues", "any problems")):
+            day_ids = self._today_route(target_date)
+            flagged_list = [(oid, f) for oid in day_ids for f in self.orders.get(oid, {}).get("flagged", [])]
+            if not flagged_list:
+                reply = f"Nothing flagged {day_word}."
+            else:
+                parts = [f"#{oid}: {f.get('issue', 'issue')}" for oid, f in flagged_list]
+                reply = f"{len(flagged_list)} flagged {day_word} - " + "; ".join(parts) + "."
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
+
         # Full order details - customer, location, items, flagged notes, per
         # order - deterministic for the same reason as the fast paths above.
         if any(p in lowered_check for p in ("show me the order", "show order", "show orders", "list orders",

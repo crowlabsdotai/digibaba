@@ -1,16 +1,31 @@
-# digibaba: Ava
+# Ava — A city guide in your backpack
 
-**Ava** is a private voice companion for walking a city. You talk to her through your phone: she hears you, sees what your camera sees, knows where you are, looks things up and walks you there. All of her AI (speech recognition, reasoning, vision and voice) runs on a laptop in your backpack. No cloud AI.
+**Explore a city by talking to Ava.** Ask about a landmark, check whether it’s open, or get walking directions without switching between your camera, browser, and map.
 
-- Plan: [docs/PLAN.md](docs/PLAN.md)
-- Interfaces: [docs/CONTRACT.md](docs/CONTRACT.md)
-- Tracks: [A: Brain](docs/tracks/A-brain.md) · [B: Body and map](docs/tracks/B-phone.md) · [C: Story](docs/tracks/C-story.md)
+## One walk in Berlin
 
-## Run (coming in P1)
+1. **Get your bearings.** Ask “Where am I?” Ava uses your phone’s location.
+2. **Look around.** Point your camera at a building and ask “What’s this?” Follow up with “Is it open today?”
+3. **Keep walking.** Say “Take me to the nearest café” and hear the turns as you walk.
 
+## Planned demo architecture
+
+The phone captures audio, location, and camera snapshots on demand. A laptop in your backpack runs speech recognition, reasoning, vision, voice synthesis, and Berlin map queries. Optional web lookups send search queries and page requests over the internet.
+
+```mermaid
+flowchart LR
+    PWA["Phone PWA · Rust/Yew<br/>Mic, camera, GPS, captions, and routes"]
+
+    subgraph Laptop["Backpack laptop"]
+        Backend["Ava backend · FastAPI + Pipecat<br/>Whisper speech recognition · Kokoro voice"]
+        LLM["Local LLM · Qwen3-VL-8B<br/>Ollama in Docker · reasoning and vision"]
+        Maps["Berlin maps · OpenStreetMap<br/>Nominatim + GraphHopper"]
+    end
+
+    PWA <-->|"WebRTC over local Wi-Fi<br/>Audio and data"| Backend
+    Backend <-->|"Conversation, images, and tool calls"| LLM
+    Backend <-->|"Places and walking routes"| Maps
+    Backend -->|"Optional search via SearXNG and page fetches"| Web["Public web"]
 ```
-make models      # download local models
-make map-data    # Berlin OSM extract
-make up          # SearXNG, GraphHopper, Nominatim
-make server      # Ava on https://<laptop-ip>:8443 (scan the QR code with your phone)
-```
+
+[Architecture](architecture/README.md) · [Build plan](docs/PLAN.md) · [Interfaces](docs/CONTRACT.md) · [Brain](docs/tracks/A-brain.md) · [Phone and maps](docs/tracks/B-phone.md) · [Demo and pitch](docs/tracks/C-story.md)

@@ -47,12 +47,20 @@ replace if someone builds the Pipecat version first.
 
 ## Setup
 
-### 1. Main environment (Python 3.12)
+### 1. Main environment (Python 3.12 — not whatever `python3` defaults to)
+
+`kokoro` (one of the TTS fallbacks) requires Python `>=3.10,<3.13`. If your Mac's
+default `python3` is newer (3.13+, increasingly common), `pip install -r requirements.txt`
+will fail on `kokoro` with no matching version found — this was hit and confirmed
+while building this. Use Python 3.12 explicitly:
 
 ```bash
+brew install python@3.12   # skip if already installed
 cd amin
-python3 -m venv venv
+/opt/homebrew/bin/python3.12 -m venv venv
 source venv/bin/activate
+python3 --version   # sanity check: should print 3.12.x
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
@@ -113,6 +121,14 @@ curl localhost:8787/health
 
 ### 5. Talk to it
 
+**First, find your microphone's device index** (both scripts default to
+`:1`, which matched this machine's headset — yours may differ):
+```bash
+ffmpeg -f avfoundation -list_devices true -i ""
+# Note the number next to your headset/mic, edit MIC_DEVICE in talk.sh and
+# live.py if it isn't 1.
+```
+
 **Via headset (push-to-talk):**
 ```bash
 ./talk.sh        # records 5s, sends it through the full pipeline, plays the reply
@@ -130,9 +146,11 @@ the printed noise floor/threshold; a noisy room may need `SPEECH_MULTIPLIER`
 lowered in `live.py`.
 
 **Via phone (same WiFi):**
-Open `http://<this-laptop's-LAN-IP>:8787` on a phone's browser. Uses plain HTTP
-(not WebRTC) for camera/mic — camera-based "look" is **not functional** since
-there is no working VLM yet.
+Find your laptop's LAN IP (`ipconfig getifaddr en0` on macOS, or check
+System Settings → Wi-Fi → Details), then open `http://<that-ip>:8787` on a
+phone's browser on the **same WiFi network**. Uses plain HTTP (not WebRTC) for
+camera/mic — camera-based "look" is **not functional** since there is no
+working VLM yet.
 
 ## Known issues
 

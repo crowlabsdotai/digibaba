@@ -1,0 +1,10 @@
+.env
+infra/certs/
+infra/data/
+*.osm.pbf
+models/
+.venv/
+__pycache__/
+node_modules/
+pwa/dist/
+.DS_Store

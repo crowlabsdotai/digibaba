@@ -4,7 +4,7 @@ workspace "Ava - private city companion" "Hackathon architecture: phone senses, 
         web = softwareSystem "Public web" "Search engines and websites. Receives search queries and page requests; no cloud AI."
 
         ava = softwareSystem "Ava" "A private voice city companion. All speech, reasoning, and vision inference runs on the backpack laptop." {
-            phone = container "Phone PWA" "Microphone, speaker, GPS, on-demand camera, captions, backend state, and route UI." "Vite / TypeScript / browser APIs"
+            phone = container "Ava PWA" "Yew client with Tauri packaging. Planned features: microphone, speaker, GPS, on-demand camera, captions, backend state, and route UI." "Rust / Yew 0.23 (CSR) / WebAssembly / Trunk / Tauri 2"
             server = container "Ava server" "Serves the PWA and signalling; orchestrates voice turns, tool calls, location, camera requests, and live navigation." "Python / FastAPI / Pipecat"
             stt = container "Speech recognition" "Transcribes speech locally; smaller Whisper model is the latency fallback." "mlx-whisper large-v3-turbo"
             llm = container "Reasoning and vision" "One local model handles conversation, camera frames, and tool selection. Runs natively for Metal acceleration." "Ollama / Qwen3-VL-8B-Instruct Q4"

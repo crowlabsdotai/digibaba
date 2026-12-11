@@ -8,6 +8,11 @@ The Docker command follows the [Structurizr local quickstart](https://docs.struc
 `workspace.dsl` contains system context, container, voice conversation, and deployment views.
 Edit the DSL and refresh the browser to see changes.
 
+The Ava PWA technology reflects the new app scaffold:
+Rust with Yew 0.23 client-side rendering, compiled to WebAssembly using Trunk,
+and Tauri 2 for native packaging. The phone deployment and backend connections
+describe the intended demo; the new app currently provides the starting scaffold.
+
 The architecture uses the local-device, phone-input, and backend-visibility ideas from
 the Obsidian `Hackathons/LocalHack2026/Ideas/` notes, refined by the current
 [build plan](../docs/PLAN.md) and [interface contract](../docs/CONTRACT.md).

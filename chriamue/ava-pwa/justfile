@@ -1,0 +1,7 @@
+# Start the desktop app and Trunk development server.
+dev:
+    cargo tauri dev
+
+# Start the app on an Android device or emulator.
+android-dev:
+    cargo tauri android dev

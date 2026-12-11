@@ -6,11 +6,12 @@ Before working, read `docs/PLAN.md`, `docs/CONTRACT.md` and the track file for y
 
 ## Layout
 - `server/`: Python (uv), Pipecat, FastAPI. Track A. Map tools in `server/ava/tools/` are Track B's.
-- `pwa/`: Vite + TypeScript PWA. Track B.
+- `pwa/`: intended location for the Ava PWA. Rust / Yew 0.23 (CSR), WebAssembly, Trunk, and Tauri 2 native packaging. Track B. The current scaffold is temporarily nested elsewhere pending relocation.
 - `infra/`: docker-compose (SearXNG, GraphHopper, Nominatim), certs (git-ignored), map data (git-ignored). Track B.
 - `design/`, `pitch/`: Track C.
 
 ## Rules
+- Temporary contributor folders are placeholders that will be removed. Do not use their names or paths in documentation or architecture models; refer to the Ava PWA by name and use `pwa/` only for its intended location.
 - Ava speaks **English only**. Her replies are spoken, so write no markdown and keep them short.
 - Don't change `docs/CONTRACT.md` without saying so clearly in the PR, because both tracks depend on it.
 - Never commit model weights, `.osm.pbf` files, certs or `.env`.

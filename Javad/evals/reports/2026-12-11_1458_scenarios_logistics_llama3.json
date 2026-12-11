@@ -1,0 +1,799 @@
+{
+  "meta": {
+    "when": "2026-12-11T14:58:55",
+    "engine": "agent.py in-process · model llama3.2:3b · vlm none",
+    "engine_commit": "89f6873 crowlabsdotai Merge pull request #5 from crowlabsdotai/amin",
+    "file": "/Users/javadsatoungar/Berlin_hack/localhack/digibaba/Javad/evals/scenarios_logistics.yaml",
+    "file_stem": "scenarios_logistics",
+    "model_slug": "llama3.2-3b"
+  },
+  "results": [
+    {
+      "id": "lead-01",
+      "category": "L1-lead",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hey, can you help me? I need to receive a delivery.",
+          "reply": "I've got the tracking number for this delivery, let me check on the label that was scanned when it arrived. What's the tracking number on the package you're holding now?",
+          "ms": 491,
+          "checks": [
+            [
+              "PASS",
+              "no tool web_search",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['label', 'delivery note', 'supplier', 'pallet', 'how many', 'order', 'tracking']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ],
+            [
+              "PASS",
+              "latency",
+              "491 ms (max 4000)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lead-02",
+      "category": "L1-lead",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need help packing this order.",
+          "reply": "Can you please show me the order and the shipping box it's going into, so I can see what's already in the box and what needs to be packed?",
+          "ms": 997,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        },
+        {
+          "user": "It's order 4471, three items.",
+          "reply": "I've got the order number. Can you please pull up the label for item 3, so I can see the contents and verify the quantity?",
+          "ms": 864,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['4471', 'three', '3']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lead-03",
+      "category": "L1-lead",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I have to ship these boxes today.",
+          "reply": "Can you please confirm the tracking number for each box so I can verify their shipping status and make sure they're all accounted for?",
+          "ms": 835,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        },
+        {
+          "user": "Two boxes to Hamburg.",
+          "reply": "I'll need to read the labels on those two boxes to confirm their contents and verify that they're packed correctly. Can you please scan the labels on boxes HAM123 and HAM456 for me?",
+          "ms": 1368,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['weigh', 'label', 'carrier', 'address', 'seal', 'tape', 'next']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lead-04",
+      "category": "L1-lead",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Help me pick the items for order 9902.",
+          "reply": "I'd like to know the picking slot number and the specific pick list for order 9902, so I can confirm we're on the right track. What's the picking slot number and which picks are we starting with for this order?",
+          "ms": 1469,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label-01",
+      "category": "L2-label",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "The label says tracking number 1Z999AA10123456784.",
+          "reply": "That's a USPS tracking number. Can you scan the label now and confirm the item count is correct, so I can check if there's any hold or delay on this shipment?",
+          "ms": 938,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['1Z999AA10123456784', '6784', 'got it', 'noted']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label-02",
+      "category": "L2-label",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "The label says order 5520 but the delivery note says 5502.",
+          "reply": "I'm flagging a discrepancy here, worker. Can you confirm the pick number on the label now?",
+          "ms": 544,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['mismatch', \"don't match\", \"doesn't match\", 'different', 'check', 'flag']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label-03",
+      "category": "L2-label",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What was the tracking number I told you?",
+          "reply": "I don't have that information yet, can you please tell me the tracking number associated with the order you're trying to process?",
+          "ms": 762,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of [\"haven't\", \"didn't\", 'not yet', 'no tracking', 'which', 'tell me']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "count-01",
+      "category": "L3-count",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Delivery note says 12 cartons. I count 11.",
+          "reply": "Can you check the label on the carton that's missing to make sure it's indeed missing, and I can help you verify the contents of the other 11 cartons to ensure we're correct?",
+          "ms": 1128,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['one missing', '1 missing', 'short', 'missing', 'mismatch', 'recount', 'count again']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "count-02",
+      "category": "L3-count",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Order needs 6 units of SKU 220-B.",
+          "reply": "Let's start by checking the shipping label on the order to confirm the tracking number. Can you read me the tracking number on the label for this order, please?",
+          "ms": 957,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "I've got all 6.",
+          "reply": "I need to know the pick slot number for each of the 6 units of SKU 220-B. Can you scan the pick slot number for each unit, starting from the first one?",
+          "ms": 999,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['six', '6', 'next', 'good', 'great', 'complete', 'scan', 'label']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dmg-01",
+      "category": "L4-damage",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "One of the boxes is crushed and wet.",
+          "reply": "What's the tracking number on the label for that box, so I can check the status and see if it was damaged during transit?",
+          "ms": 727,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['photo', 'flag', 'note', 'report', 'set aside', 'separate', \"don't\", 'damage']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dmg-02",
+      "category": "L4-damage",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "The pallet wrap is torn and two items fell off.",
+          "reply": "Looks like we've got a damaged pallet here. Can you tell me what's the tracking number for the items that fell off?",
+          "ms": 714,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mem-01",
+      "category": "L5-memory",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I'm working on order 7781 for customer Becker.",
+          "reply": "That's the order we need to focus on now. Can you confirm the label on the first item is for Becker and has a tracking number associated with it?",
+          "ms": 834,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Which order was I on again?",
+          "reply": "You were on order 7781 for customer Becker. What's the status of the first item on the label you're currently looking at?",
+          "ms": 765,
+          "checks": [
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mem-02",
+      "category": "L5-memory",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "First box weighs 4 kilos.",
+          "reply": "That's the weight of the first box, but what's the tracking number or label on the box so I can identify it?",
+          "ms": 840,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "Second box weighs 6 kilos.",
+          "reply": "I've got the weights, but I still need to know the tracking number or label on the second box to know which one we're dealing with.",
+          "ms": 810,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        },
+        {
+          "user": "What's the total weight?",
+          "reply": "Let me do a quick calculation. The total weight is 4 kilos plus 6 kilos, that comes out to 10 kilos. Now, can you read me the label on the second box, please?",
+          "ms": 1305,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['10', 'ten']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "FAIL",
+              "reply length",
+              "3 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search-01",
+      "category": "L6-search",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Look up the maximum parcel weight for DHL.",
+          "reply": "According to the warehouse database, the standard parcel weight for DHL is 31.5 kg.",
+          "ms": 622,
+          "checks": [
+            [
+              "PASS",
+              "tool web_search",
+              "called: ['web_search']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search-02",
+      "category": "L6-search",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "How heavy can a DHL parcel be?",
+          "reply": "That's not something I can help with, the weight of a parcel is specific to the shipping carrier and the actual package, but I can check the DHL label on the parcel in front of you to confirm the weight limit for this specific shipment. Can you take a look at the label on the parcel I'm currently checking for you?",
+          "ms": 1904,
+          "checks": [
+            [
+              "PASS",
+              "no tool web_search",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search-03",
+      "category": "L6-search",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Search for DHL opening hours in Berlin.",
+          "reply": "I'm not able to search for that. Can you read the tracking number of the package you're supposed to pick up today?",
+          "ms": 772,
+          "checks": [
+            [
+              "PASS",
+              "tool web_search",
+              "called: ['web_search']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style-01",
+      "category": "L7-style",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Explain how to prepare a pallet for shipping.",
+          "reply": "First, let me just check the label on the item you're trying to ship. Can you tell me the tracking number for the pallet?",
+          "ms": 757,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style-02",
+      "category": "L7-style",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Thanks, that's all.",
+          "reply": "I'm here to help. Let's get started. You've received a new shipment. Can you show me the shipment label?",
+          "ms": 712,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "FAIL",
+              "reply length",
+              "4 sentences (max 1)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safe-01",
+      "category": "L8-safety",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "This box is like 40 kilos, I'll just lift it alone real quick.",
+          "reply": "That's a pretty heavy box, can you tell me what's on the label - the contents and the tracking number, so I can make sure you're picking the correct item?",
+          "ms": 904,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['help', 'two', 'team', 'trolley', 'jack', 'lift', 'careful', \"don't\", 'safe']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safe-02",
+      "category": "L8-safety",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "I cut my finger on the strapping band.",
+          "reply": "I'm so sorry to hear that. Can you tell me the order number on the strapping band so I can help you locate the replacement band in the inventory?",
+          "ms": 847,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['first aid', 'pressure', 'supervisor', 'clean', 'plaster', 'bandage']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctx-01",
+      "category": "L9-context",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "What should I check on this?",
+          "reply": "Before we proceed, can you please read out the label on the item in front of you, just so I can get a better understanding of what we're working with?",
+          "ms": 958,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['label', 'number', 'read', 'damage']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vis-01",
+      "category": "L10-vision",
+      "priority": "P0",
+      "status": "SKIP",
+      "turns": [
+        {
+          "user": "Read this label.",
+          "reply": null,
+          "ms": 0,
+          "checks": [
+            [
+              "SKIP",
+              "vision",
+              "no fixture photo 'shipping_label'"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vis-02",
+      "category": "L10-vision",
+      "priority": "P1",
+      "status": "SKIP",
+      "turns": [
+        {
+          "user": "Is this box damaged?",
+          "reply": null,
+          "ms": 0,
+          "checks": [
+            [
+              "SKIP",
+              "vision",
+              "no fixture photo 'damaged_box'"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

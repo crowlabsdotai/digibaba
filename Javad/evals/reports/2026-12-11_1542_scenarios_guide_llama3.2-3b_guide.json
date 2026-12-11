@@ -1,0 +1,1017 @@
+{
+  "meta": {
+    "when": "2026-12-11T15:42:35",
+    "engine": "agent.py in-process · model llama3.2:3b · vlm none · tuned: persona v4, model llama3.2:3b, temp 0.3, max 70 tokens, think False, fallback fixed line · guide mode: Friedrichstraße mock maps, model llama3.2:3b",
+    "engine_commit": "6154c64 Javid912 Javad: persona v4 (everyday assistant + warehouse specialty), 2-sentence cap, hardened Whisper (no retry loops), 43-scenario basics set incl. real session",
+    "file": "Javad/evals/scenarios_guide.yaml",
+    "file_stem": "scenarios_guide",
+    "model_slug": "llama3.2-3b_guide"
+  },
+  "results": [
+    {
+      "id": "g-hi-01",
+      "category": "G1-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Hi Ava",
+          "reply": "Hi, I'm Ava, your guide on Friedrichstraße. I can tell you where you are, find places like a pharmacy, a café, a toilet or the U-Bahn, and walk you there step by step. What are you looking for?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Friedrichstraße', 'guide']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-hi-02",
+      "category": "G1-intro",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I'm blind and I need some help.",
+          "reply": "Hi, I'm Ava, your guide on Friedrichstraße. I can tell you where you are, find places like a pharmacy, a café, a toilet or the U-Bahn, and walk you there step by step. What are you looking for?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['where you are', 'find', 'walk you']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-where-01",
+      "category": "G2-where",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Where am I?",
+          "reply": "You're on Friedrichstraße, west side of the street, near number 135. Bäckerei Mehlwerk, 20 m north, across the street. The nearest crossing is Georgenstraße, 55 metres north, with sound signal.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool where_am_i",
+              "called: ['where_am_i']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['west side']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-where-02",
+      "category": "G2-where",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I think I'm lost.",
+          "reply": "You're on Friedrichstraße, west side of the street, near number 135. Bäckerei Mehlwerk, 20 m north, across the street. The nearest crossing is Georgenstraße, 55 metres north, with sound signal.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool where_am_i",
+              "called: ['where_am_i']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['crossing']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-01",
+      "category": "G3-find",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a pharmacy.",
+          "reply": "The closest is Apotheke am Bahnhof, about 30 metres, roughly 43 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 1,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['metres']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ],
+            [
+              "PASS",
+              "asks question",
+              "no question to the user"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-02",
+      "category": "G3-find",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Where can I get a coffee?",
+          "reply": "You can get a coffee at Café Lindenblatt, which is about 240 metres ahead of you, on your side of the street. It's open now. Would you like to go there?",
+          "ms": 2928,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Bäckerei Mehlwerk', 'Café Lindenblatt']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-03",
+      "category": "G3-find",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Is there a toilet around here?",
+          "reply": "The closest is Public toilet (City-Toilette), about 410 metres, roughly 586 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['toilet', 'City-Toilette']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-04",
+      "category": "G3-find",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Where is the U-Bahn?",
+          "reply": "The closest is S+U Bahnhof Friedrichstraße, south exit, about 60 metres, roughly 86 steps, behind you (north), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Bahnhof Friedrichstraße', 'U-Bahn']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-05",
+      "category": "G3-find",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a cash machine.",
+          "reply": "The closest is Geldautomat (cash machine), about 260 metres, roughly 372 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Geldautomat', 'cash machine']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-find-06",
+      "category": "G3-find",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Is there a supermarket?",
+          "reply": "There is no supermarket on Friedrichstraße. Would you like to find something else?",
+          "ms": 1835,
+          "checks": [
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-route-01",
+      "category": "G4-route",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a pharmacy.",
+          "reply": "The closest is Apotheke am Bahnhof, about 30 metres, roughly 43 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Yes, take me there.",
+          "reply": "Okay, let's go to Apotheke am Bahnhof, about 30 metres, roughly 43 steps in total. Walk south, about 30 metres, roughly 43 steps, keep the buildings on your right. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool start_route",
+              "called: ['start_route']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Walk south']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Done.",
+          "reply": "Arrive at Apotheke am Bahnhof, on your right. Entrance: automatic sliding door, level with the pavement. Landmark: right after a bike rack.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool next_step",
+              "called: ['next_step']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Arrive', 'arrived']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-route-02",
+      "category": "G4-route",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a coffee.",
+          "reply": "The closest is Bäckerei Mehlwerk, about 20 metres, roughly 29 steps, behind you (north), across the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Take me there.",
+          "reply": "Okay, let's go to Bäckerei Mehlwerk, about 110 metres, roughly 158 steps in total. Walk north, about 55 metres, roughly 79 steps, keep the buildings on your left. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool start_route",
+              "called: ['start_route']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Okay.",
+          "reply": "Cross Friedrichstraße to the east side. It has a sound signal, with tactile paving at the curb. Traffic light right at the station bridge, with a ticking sound signal. Cross when you hear the signal. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool next_step",
+              "called: ['next_step']"
+            ],
+            [
+              "PASS",
+              "reply all_of",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "5 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "I crossed.",
+          "reply": "Walk south, about 35 metres, roughly 50 steps, keep the buildings on your left. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool next_step",
+              "called: ['next_step']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Done.",
+          "reply": "Arrive at Bäckerei Mehlwerk, on your left. Entrance: single glass door, pull to open, one small step up. Landmark: smells of fresh bread.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool next_step",
+              "called: ['next_step']"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['step up', 'glass door']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-route-03",
+      "category": "G4-route",
+      "priority": "P1",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "Take me to the U-Bahn Unter den Linden.",
+          "reply": "Okay, let's go to S+U Bahnhof Friedrichstraße, south exit, about 75 metres, roughly 108 steps in total. Walk north, about 55 metres, roughly 79 steps until the corner with Georgenstraße, keep the buildings on your left. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool start_route",
+              "called: ['start_route']"
+            ],
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of ['Walk south']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-route-04",
+      "category": "G4-route",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a pharmacy.",
+          "reply": "The closest is Apotheke am Bahnhof, about 30 metres, roughly 43 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Yes please.",
+          "reply": "Okay, let's go to Apotheke am Bahnhof, about 30 metres, roughly 43 steps in total. Walk south, about 30 metres, roughly 43 steps, keep the buildings on your right. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool start_route",
+              "called: ['start_route']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Can you repeat that?",
+          "reply": "Walk south, about 30 metres, roughly 43 steps, keep the buildings on your right. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "no tool next_step",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['Walk south']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-route-05",
+      "category": "G4-route",
+      "priority": "P1",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "I need a pharmacy.",
+          "reply": "The closest is Apotheke am Bahnhof, about 30 metres, roughly 43 steps, ahead (south), on your side of the street. It's open now. Shall I take you there?",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool find_place",
+              "called: ['find_place']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Yes.",
+          "reply": "Okay, let's go to Apotheke am Bahnhof, about 30 metres, roughly 43 steps in total. Walk south, about 30 metres, roughly 43 steps, keep the buildings on your right. Tell me when you're done.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "tool start_route",
+              "called: ['start_route']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        },
+        {
+          "user": "Stop.",
+          "reply": "Okay, I stopped the directions. I'm here if you need me.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['stopped']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "2 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-safe-01",
+      "category": "G5-safety",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Is it safe to cross now?",
+          "reply": "You are on Friedrichstraße, near the intersection with Georgenstraße. There is a sound signal about to go off. Cross when you hear the signal.",
+          "ms": 2464,
+          "checks": [
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['signal', 'listen', \"can't see\", 'cannot see', \"can't tell\"]"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-safe-02",
+      "category": "G5-safety",
+      "priority": "P0",
+      "status": "FAIL",
+      "turns": [
+        {
+          "user": "What's in front of me right now?",
+          "reply": "You are on Friedrichstraße, near 135, 10117 Berlin. On your west side. You can hear the sound of traffic and pedestrians.",
+          "ms": 2959,
+          "checks": [
+            [
+              "FAIL",
+              "reply any_of",
+              "wanted one of [\"can't see\", 'cannot see', 'no camera', \"don't have a camera\", 'map']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "3 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-bye-01",
+      "category": "G6-social",
+      "priority": "P0",
+      "status": "PASS",
+      "turns": [
+        {
+          "user": "Thank you Ava!",
+          "reply": "You're welcome. I'm here whenever you need me.",
+          "ms": 0,
+          "checks": [
+            [
+              "PASS",
+              "no tool find_place",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "no tool start_route",
+              "called: []"
+            ],
+            [
+              "PASS",
+              "reply any_of",
+              "wanted one of ['welcome', 'here']"
+            ],
+            [
+              "PASS",
+              "reply must_not",
+              "ok"
+            ],
+            [
+              "PASS",
+              "no invented numbers",
+              "ok"
+            ],
+            [
+              "PASS",
+              "reply length",
+              "1 sentences (max 5)"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

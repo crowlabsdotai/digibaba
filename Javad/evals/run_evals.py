@@ -42,7 +42,7 @@ FIXTURES = HERE / "fixtures"
 REPORTS = HERE / "reports"
 
 # Expectation tool names the engine can currently be observed doing.
-SUPPORTED_TOOLS = {"web_search", "look"}
+SUPPORTED_TOOLS = {"web_search", "look", "find_place", "start_route", "next_step", "where_am_i"}
 CANNED_SEARCH = "Result: (mocked by the eval runner) Standard parcels up to 31.5 kg are accepted."
 
 
@@ -54,7 +54,7 @@ class AgentEngine:
     name = "agent"
 
     def __init__(self, engine_dir: Path, model: str | None, vlm_model: str | None, live_search: bool,
-                 tuned: bool = False, temperature: float = 0.3):
+                 tuned: bool = False, temperature: float = 0.3, guide: bool = False):
         path = engine_dir / "agent.py"
         if not path.exists():
             sys.exit(f"engine not found: {path} (pass --engine-dir)")
@@ -67,6 +67,11 @@ class AgentEngine:
             sys.path.insert(0, str(HERE.parent / "tuned"))
             import tuning
             self.tuning = tuning.apply(self.mod, model=model, temperature=temperature)
+        self.guide = guide
+        if guide:
+            sys.path.insert(0, str(HERE.parent / "guide"))
+            import guide_agent
+            self.tuning = (self.tuning or "") + " · " + guide_agent.install(self.mod, model=model)
         self.model = model or self.mod.PRIMARY_MODEL
         self.vlm_model = vlm_model or getattr(self.mod, "VLM_MODEL", None)
         self.live_search = live_search
@@ -94,13 +99,13 @@ class AgentEngine:
         return time.time() - t
 
     def new_session(self):
-        self.agent = self.mod.ConversationAgent(model=self.model)
+        self.agent = self.mod.GuideAgent(model=self.model) if self.guide else self.mod.ConversationAgent(model=self.model)
 
     def say(self, text: str, ctx: dict) -> dict:
         self.internet = ctx.get("internet", True)
         self.calls = []
         r = self.agent.say(text, context=_engine_context(ctx))
-        return {"reply": r["reply"], "ms": r["ms"], "calls": self.calls,
+        return {"reply": r["reply"], "ms": r["ms"], "calls": self.calls + r.get("calls", []),
                 "degraded": r.get("degraded", False), "model_used": r.get("model_used")}
 
     def see(self, text: str, image: bytes, ctx: dict) -> dict | None:
@@ -363,6 +368,7 @@ def main():
     ap.add_argument("--category", action="append")
     ap.add_argument("--tuned", action="store_true", help="apply Javad/tuned/tuning.py to the engine first")
     ap.add_argument("--temperature", type=float, default=0.3, help="with --tuned")
+    ap.add_argument("--guide", action="store_true", help="blind-guide mode (Javad/guide), implies --tuned")
     ap.add_argument("--label", default="", help="extra tag for the report name")
     ap.add_argument("--no-report", action="store_true")
     a = ap.parse_args()
@@ -381,8 +387,8 @@ def main():
 
     if a.mode == "agent":
         engine = AgentEngine(Path(a.engine_dir).resolve(), a.model, a.vlm_model, a.live_search,
-                             tuned=a.tuned, temperature=a.temperature)
-        model_slug = engine.model + ("_tuned" if a.tuned else "") + (f"_{a.label}" if a.label else "")
+                             tuned=a.tuned or a.guide, temperature=a.temperature, guide=a.guide)
+        model_slug = engine.model + ("_guide" if a.guide else "_tuned" if a.tuned else "") + (f"_{a.label}" if a.label else "")
     else:
         engine = HttpEngine(a.url)
         model_slug = "http"

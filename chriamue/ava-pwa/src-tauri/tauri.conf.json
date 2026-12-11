@@ -14,8 +14,8 @@
     "windows": [
       {
         "title": "ava-pwa",
-        "width": 800,
-        "height": 600
+        "width": 480,
+        "height": 780
       }
     ],
     "security": {

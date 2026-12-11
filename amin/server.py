@@ -1,10 +1,10 @@
 """
 Smart-glasses backbone — local inference server.
 
-All four models run on THIS laptop, no cloud:
+Exactly three models run on THIS laptop, no cloud, no other models or fallbacks:
+  - STT: whisper (via faster-whisper)
   - LLM + VLM: qwen3.5:0.8b via Ollama (one model, handles both text and image+text)
-  - STT: faster-whisper (tiny.en / base.en)
-  - TTS: Kokoro-82M
+  - TTS: MeloTTS (separate Python 3.9 process - see melo_worker.py)
 
 The phone (standing in for smart-glasses: camera + mic + speaker) talks to this
 server over the local WiFi network. No internet needed for inference once models
@@ -27,6 +27,7 @@ import os
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 from fastapi import FastAPI, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import ollama
@@ -35,15 +36,26 @@ import numpy as np
 
 from agent import default_agent
 
-MODEL = "llama3.2:3b"  # LLM only — qwen3.5:0.8b's MLX runner hangs on this machine (confirmed bug, not RAM)
+MODEL = "qwen3.5:0.8b"  # LLM + VLM, same model, per requirement. Hangs on this machine's
+                         # Ollama MLX runner (confirmed repeatedly) - no fallback model is
+                         # used; a hung/failed call surfaces honestly instead of swapping models.
 
 app = FastAPI(title="smart-glasses-backbone")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in os.environ.get(
+        "CORS_ORIGINS",
+        "http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+    ).split(",") if origin.strip()],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    expose_headers=["X-Heard", "X-Reply", "X-Ms"],
+)
 
 # ---------------------------------------------------------------------------
 # Lazy-loaded heavy models (so the server starts fast; models load on first use)
 # ---------------------------------------------------------------------------
 _whisper_model = None
-_kokoro_pipeline = None
 
 
 def get_whisper():
@@ -58,48 +70,16 @@ def get_whisper():
     return _whisper_model
 
 
-_kokoro_failed = False
-
-
-def _kokoro_weights_ready() -> bool:
-    """
-    Check on disk whether Kokoro's weights finished downloading, WITHOUT
-    touching the network or the kokoro library. Venue WiFi stalls (not
-    errors) on large downloads, and a stall never raises an exception -
-    it just hangs forever - so we must never let a call path reach a
-    lazy-download unless we already know the file is complete.
-    """
-    import glob
-    cache_dir = os.path.expanduser("~/.cache/huggingface/hub/models--hexgrad--Kokoro-82M/blobs")
-    if not os.path.isdir(cache_dir):
-        return False
-    if glob.glob(os.path.join(cache_dir, "*.incomplete")):
-        return False  # a download is in progress or stalled
-    # the main weight blob is ~327MB; anything that large and non-.incomplete counts as done
-    for name in os.listdir(cache_dir):
-        p = os.path.join(cache_dir, name)
-        if not name.endswith(".incomplete") and os.path.isfile(p) and os.path.getsize(p) > 100_000_000:
-            return True
-    return False
-
-
-def get_kokoro():
-    global _kokoro_pipeline, _kokoro_failed
-    if _kokoro_pipeline is None and not _kokoro_failed:
-        from kokoro import KPipeline
-        print("[server] loading Kokoro TTS ...")
-        _kokoro_pipeline = KPipeline(lang_code="a")  # 'a' = American English
-    return _kokoro_pipeline
-
-
 MELO_URL = "http://127.0.0.1:8788"
-_melo_down = False
 
 
-def _melo_speak(text: str):
-    """Call the MeloTTS worker (separate Python 3.9 process - see melo_worker.py
-    and melo_worker_README in comments above). Returns (samples, sample_rate)
-    or raises if the worker isn't up."""
+def synthesize_speech(text: str) -> tuple[np.ndarray, int]:
+    """
+    TTS = MeloTTS only, no other backend. Runs as a separate local service
+    (melo_worker.py) since it needs Python 3.9 (transformers==4.27.4 pin),
+    incompatible with this server's Python 3.12. Raises if the worker isn't
+    up - no silent substitution with a different model.
+    """
     import urllib.request
     import urllib.parse
     body = urllib.parse.urlencode({"text": text}).encode()
@@ -110,55 +90,17 @@ def _melo_speak(text: str):
     return samples, sr
 
 
-def synthesize_speech(text: str) -> tuple[np.ndarray, int]:
-    """
-    TTS with automatic fallbacks, tried in order:
-      1. MeloTTS (best quality) - runs as a separate local service (melo_worker.py)
-         since it needs Python 3.9 (transformers==4.27.4 pin), incompatible with
-         this server's Python 3.12.
-      2. Kokoro, if its weights finished downloading.
-      3. macOS's built-in `say` (zero-download, always available) as the final
-         fallback so the demo never blocks.
-    Returns (samples, sample_rate) - the three backends differ (24000/22050/varies).
-    """
-    global _kokoro_failed, _melo_down
-    if not _melo_down:
-        try:
-            return _melo_speak(text)
-        except Exception as e:
-            print(f"[tts] MeloTTS worker unavailable ({e}), falling back to Kokoro/say")
-            _melo_down = True
-
-    if not _kokoro_failed and not _kokoro_weights_ready():
-        print("[tts] Kokoro weights still downloading (not touching network) -> macOS `say` for now")
-        _kokoro_failed = True  # re-checked lazily is unnecessary; a later manual restart will pick it up
-    if not _kokoro_failed:
-        try:
-            pipeline = get_kokoro()
-            chunks = [audio for _, _, audio in pipeline(text, voice="af_heart")]
-            full = np.concatenate(chunks) if chunks else np.zeros(1, dtype=np.float32)
-            return full, 24000
-        except Exception as e:
-            print(f"[tts] Kokoro unavailable ({e}), falling back to macOS `say`")
-            _kokoro_failed = True
-
-    # Fallback: macOS `say` -> aiff -> read back as float32 samples
-    with tempfile.NamedTemporaryFile(suffix=".aiff", delete=False) as f:
-        aiff_path = f.name
-    try:
-        safe_text = text.replace('"', "'")
-        os.system(f'say -v Samantha -o "{aiff_path}" "{safe_text}"')
-        data, sr = sf.read(aiff_path, dtype="float32")
-        return data, sr
-    finally:
-        os.unlink(aiff_path)
-
-
 FILLER_PHRASES = [
     "One moment, checking that for you.",
     "Hold on, let me look that up.",
     "Just a second, confirming now.",
     "Give me a moment, I'm on it.",
+    "Hang on, my brain's running on laundry time today.",
+    "One sec - slower than usual, but I'm on it.",
+    "Give me a beat, almost there.",
+    "Hold up, let me catch up with you.",
+    "Just a moment - good things take a sec.",
+    "Okay, give me one more second here.",
 ]
 FILLER_DIR = "static/fillers"
 
@@ -187,23 +129,30 @@ def preload_models():
     """
     Load every model once at server startup, not on the first phone request.
     Without this, whoever triggers the first /voice or /see call during the
-    demo eats whisper's ~2.5s load + kokoro's load + Ollama's ~10s cold model
+    demo eats whisper's ~2.5s load + MeloTTS's load + Ollama's ~10s cold model
     load, all stacked into one laggy first interaction.
     """
     print("[server] preloading STT (whisper) ...")
     get_whisper()
-    print("[server] preloading TTS (kokoro, falls back to macOS `say` if not ready) ...")
+    print("[server] preloading TTS (MeloTTS - will raise clearly if its worker isn't running) ...")
     synthesize_speech("ready")
     print("[server] generating filler clips ...")
     generate_fillers()
     print("[server] warming up LLM (ollama) and pinning it in memory ...")
     try:
-        ollama.chat(
-            model=MODEL,
-            messages=[{"role": "user", "content": "hi"}],
-            keep_alive="30m",  # keep resident; Ollama's default unload-after-5min
-        )  # causes a ~10s reload on the next call otherwise
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
+            future = ex.submit(
+                ollama.chat,
+                model=MODEL,
+                messages=[{"role": "user", "content": "hi"}],
+                keep_alive="30m",  # keep resident; Ollama's default unload-after-5min
+                think=False,  # root-cause fix: thinking mode caused 38-180s+ hangs, confirmed
+            )  # causes a ~10s reload on the next call otherwise
+            future.result(timeout=20)  # don't let a hung model block server startup
         print("[server] LLM warm.")
+    except concurrent.futures.TimeoutError:
+        print(f"[server] LLM warmup timed out after 20s (model may be hung) - server starting anyway, calls will time out honestly per-request")
     except Exception as e:
         print(f"[server] LLM warmup failed (will retry lazily on first request): {e}")
     print("[server] all models preloaded, ready.")

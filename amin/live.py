@@ -157,8 +157,21 @@ def send_utterance(pcm_int16: np.ndarray):
     # Step 1: STT alone - this is fast (~0.4-0.6s measured), so no filler needed here.
     stt_resp, _ = _post_file("/stt", "audio", "utt.wav", "audio/wav", wav_bytes)
     import json
-    heard = json.loads(stt_resp).get("text", "").strip() or "..."
-    print(f"  you said: {heard}")
+    stt_data = json.loads(stt_resp)
+    heard = stt_data.get("text", "").strip() or "..."
+    is_confident = stt_data.get("confident", True)
+    print(f"  you said: {heard}" + ("" if is_confident else "  [low confidence - likely noise/cross-talk]"))
+
+    if not is_confident:
+        # Confirmed real bug: server.py's /voice endpoint had this gate, but
+        # live.py calls /stt + /chat directly (for the filler-overlap logic)
+        # and never checked the confidence field it was already getting back
+        # - so unclear audio (ambient chatter, not the driver) still got
+        # treated as a real question and produced a hallucinated answer.
+        reply = "Didn't catch that clearly - go ahead and say it again."
+        print(f"  agent:    {reply}")
+        speak_reply(reply)
+        return
 
     # Step 2: LLM call in a background thread (this is the slow, variable part).
     # If it's not done within FILLER_MIN_WAIT_S, play a filler clip to cover

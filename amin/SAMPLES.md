@@ -90,3 +90,43 @@ real, not by reasoning about the code in the abstract:
 Samples 43–50 (edge cases) and 37–42 (staff-side) were not run live this
 session - they're generated the same way as the tested ones, for whoever
 picks this up next to actually run and fix.
+
+## Round 2: 20-scenario eval (easy → complex), all against the real route
+
+Ran easy (deterministic fast paths), medium (single-order AI+grounding),
+and complex (multi-order reasoning: comparisons, counting, status updates)
+scenarios for real. Result: **easy 5/5 correct** (all 0ms). **Medium 4/7**
+correct - 3 had real inaccuracies (a stop-number off-by-one, a confused
+item count, and a self-reference bug where the AI treated an order as a
+*different* order "in front of" itself). **Complex**: the underlying data
+layer was verified 100% correct by reading `agent_state.json` directly
+(a status update and a stain flag both persisted exactly right) even on
+turns where the AI's spoken phrasing was confusing - the remaining errors
+are concentrated in multi-order reasoning, not data integrity.
+
+**🔧 fixed**: "how many pickups are left today" miscounted a *delivery*
+order as a pickup. Added a deterministic counting fast path
+(`how many pickups/deliveries left`) - exact, 0ms, can't miscategorize.
+
+## Round 3: large-scale batch, status queries and cross-day questions
+
+**🔧 fixed, the most serious bug found this session**: "is order 4521 done
+yet" (order was actually `pending`) got a confidently wrong **"Yes"** -
+verified against `agent_state.json` ground truth before fixing. This is
+the highest-stakes failure mode possible here: a driver trusting a false
+"yes, it's done" could skip a real stop. Fixed with a deterministic
+status-check fast path (`is order X done/delivered/picked up`, `status of
+order X`) - now an exact dictionary read, 0ms, cannot be wrong.
+
+Also found and left as a known, documented gap (lower severity, not fixed):
+open-ended "what time is the first pickup" phrasing can report the wrong
+time even with grounding present - "what's next" and "show me the orders"
+remain the reliable phrasings for time-sensitive questions until this gets
+its own deterministic path too.
+
+**The pattern holding up across all three rounds**: every time multi-order
+reasoning (counting, comparing, status-checking, existence-checking) fails
+in the free-form AI path, converting that exact question shape to a
+deterministic dictionary lookup fixes it completely and makes it instant.
+Seven such fast paths exist now - this is the actual strategy for
+increasing success rate on this model size, not more prompt tuning.

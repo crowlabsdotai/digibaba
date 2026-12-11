@@ -59,7 +59,44 @@ def get_whisper():
     return _whisper_model
 
 
+# Confirmed real gap (found live): faster-whisper's own confidence signals
+# (avg_logprob, no_speech_prob) were never read - every transcript got
+# trusted equally, so noisy/garbled audio produced a garbled transcript
+# that was fed straight to the LLM, which then hallucinated a plausible-
+# sounding answer to nonsense instead of saying "didn't catch that."
+NO_SPEECH_PROB_THRESHOLD = 0.6   # faster-whisper's own "this was probably not speech" signal
+AVG_LOGPROB_THRESHOLD = -1.0     # below this, the model itself was very unsure of the words
+
+
+def transcribe_with_confidence(path: str) -> tuple[str, bool]:
+    """Returns (text, is_confident). is_confident=False means the audio was
+    likely noise/unclear speech - caller should NOT pass this to the LLM as
+    if it were a real question."""
+    model = get_whisper()
+    segments, _ = model.transcribe(path, language="en", vad_filter=True)
+    segments = list(segments)
+    text = " ".join(seg.text.strip() for seg in segments).strip()
+    if not segments:
+        return text, False
+    avg_no_speech = sum(s.no_speech_prob for s in segments) / len(segments)
+    avg_logprob = sum(s.avg_logprob for s in segments) / len(segments)
+    is_confident = avg_no_speech < NO_SPEECH_PROB_THRESHOLD and avg_logprob > AVG_LOGPROB_THRESHOLD
+    return text, is_confident
+
+
 MELO_URL = "http://127.0.0.1:8788"
+
+
+def _sanitize_for_tts(text: str) -> str:
+    """
+    MeloTTS's English G2P module has a confirmed, reproducible crash
+    (IndexError, melo/text/english.py) on a bare '#' character - e.g. "#4521"
+    makes the whole TTS call 500, which means Ava goes completely SILENT for
+    that reply (found live: a driver got no audio at all for "#4521"). The
+    model/persona uses "#orderid" naturally, so strip it rather than try to
+    prevent every source of it upstream.
+    """
+    return text.replace("#", "").strip() or "."
 
 
 def synthesize_speech(text: str) -> tuple[np.ndarray, int]:
@@ -71,6 +108,7 @@ def synthesize_speech(text: str) -> tuple[np.ndarray, int]:
     """
     import urllib.request
     import urllib.parse
+    text = _sanitize_for_tts(text)
     body = urllib.parse.urlencode({"text": text}).encode()
     req = urllib.request.Request(f"{MELO_URL}/tts", data=body, method="POST")
     with urllib.request.urlopen(req, timeout=20) as resp:
@@ -167,12 +205,10 @@ def stt(audio: UploadFile = File(...)):
         f.write(raw)
         path = f.name
     try:
-        model = get_whisper()
-        segments, info = model.transcribe(path, language="en", vad_filter=True)
-        text = " ".join(seg.text.strip() for seg in segments).strip()
+        text, is_confident = transcribe_with_confidence(path)
     finally:
         os.unlink(path)
-    return {"text": text, "ms": int((time.time() - t0) * 1000)}
+    return {"text": text, "confident": is_confident, "ms": int((time.time() - t0) * 1000)}
 
 
 # ---------------------------------------------------------------------------
@@ -228,17 +264,19 @@ def voice(audio: UploadFile = File(...)):
         f.write(raw)
         path = f.name
     try:
-        whisper = get_whisper()
-        segments, _ = whisper.transcribe(path, language="en", vad_filter=True)
-        heard = " ".join(seg.text.strip() for seg in segments).strip()
+        heard, is_confident = transcribe_with_confidence(path)
     finally:
         os.unlink(path)
 
-    if not heard:
-        heard = "..."
-
-    result = default_agent.say(heard)
-    reply = result["reply"]
+    if not heard or not is_confident:
+        # Confirmed real bug: unclear/noisy audio produced a garbled
+        # transcript that got fed to the LLM, which then hallucinated a
+        # plausible-sounding answer to nonsense. Say so instead of guessing.
+        heard = heard or "..."
+        reply = "Sorry, I didn't catch that clearly - can you say it again?"
+    else:
+        result = default_agent.say(heard)
+        reply = result["reply"]
 
     full, sr = synthesize_speech(reply)
 
@@ -272,9 +310,7 @@ def see(image: UploadFile = File(...), audio: UploadFile = File(...)):
         f.write(raw)
         path = f.name
     try:
-        whisper = get_whisper()
-        segments, _ = whisper.transcribe(path, language="en", vad_filter=True)
-        heard = " ".join(seg.text.strip() for seg in segments).strip()
+        heard, _is_confident = transcribe_with_confidence(path)
     finally:
         os.unlink(path)
 

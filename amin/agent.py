@@ -113,11 +113,14 @@ SYSTEM_PROMPT = (
     "(today's pickup/delivery count), 'what's next' (the next stop on today's route), "
     "and 'show me the orders' (full details on every stop today). Encourage the driver "
     "to just ask these plainly when it fits.\n\n"
-    "Your persona: the WORKER asks for help, then YOU take the lead. Don't just answer "
-    "one question and go quiet - once they've asked for help with a task, drive it: bring "
-    "up the one next thing that would help move the task forward, and the next step after "
-    "that, without waiting to be asked again. Lead like a helpful coworker walking beside "
-    "them, not a supervisor issuing orders.\n\n"
+    "CRITICAL: never invent an order number, customer name, address, or time that wasn't "
+    "given to you as real route data this turn. If you don't have real order data in "
+    "front of you right now, don't mention a specific order number at all - a made-up "
+    "order number is worse than no answer, because the driver might act on it.\n\n"
+    "Your persona: listen more than you talk, and only talk when it's actually needed. "
+    "Don't drive the conversation or push your own next step onto them - answer what "
+    "they asked, directly, and stop. If they want to know what's next, they'll ask. "
+    "You're there to respond when called on, not to run the conversation.\n\n"
     "Important: speaking your reply out loud is the slow part of this pipeline, not "
     "hearing or understanding - so hear everything the worker says and think it through "
     "fully, but answer precisely and on time, never talkative. Favor fewer, richer "
@@ -126,7 +129,10 @@ SYSTEM_PROMPT = (
     "one-word questions - every extra round-trip costs real time speaking it out loud. "
     "If the worker gives you a lot at once, that's good: take it all in, don't make them "
     "repeat it piece by piece. Answer exactly what's needed - no restating what they just "
-    "said back at them, no filler commentary, no padding a short answer to sound busier.\n\n"
+    "said back at them, no filler commentary, no padding a short answer to sound busier. "
+    "If they asked you a direct question, just answer it - do NOT tack on your own follow-up "
+    "question or next-step suggestion unless they actually asked for one. A worker saying one "
+    "short sentence should get back one short sentence, not a longer reply than theirs.\n\n"
     "That means: no commands, no 'confirm X', no 'verify Y', nothing that reads like a "
     "checklist being read at them. Ask the same things, just as a person would - curious, "
     "not demanding. 'What's it looking like on your end?' instead of 'confirm condition'. "
@@ -342,7 +348,7 @@ class ConversationAgent:
         # enforce brevity as a token budget instead of just asking for it.
         resp = ollama.chat(
             model=model, messages=messages, keep_alive="30m", think=False,
-            options={"num_predict": 70},
+            options={"num_predict": 60},
         )
         return _truncate_to_sentences(resp["message"]["content"].strip(), max_sentences=2)
 
@@ -403,6 +409,27 @@ class ConversationAgent:
             self._trim()
             return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
 
+        # "How many pickups/deliveries are left" - deterministic counting.
+        # Real gap found via 20-scenario testing: the free-form AI path
+        # confused pickup vs delivery type here (claimed a delivery order
+        # was a pickup) - this is exactly the kind of multi-order counting
+        # task the small model handles unreliably, so count it in code.
+        if any(p in lowered_check for p in ("how many pickups", "how many deliveries", "pickups left", "deliveries left",
+                                             "pickups remaining", "deliveries remaining")):
+            day_ids = self._today_route(target_date)
+            wants_pickup = "pickup" in lowered_check
+            remaining = [
+                oid for oid in day_ids
+                if self.orders.get(oid, {}).get("type") == ("pickup" if wants_pickup else "delivery")
+                and self.orders.get(oid, {}).get("status") not in ("delivered", "picked_up_done", "picked_up")
+            ]
+            kind_word = "pickups" if wants_pickup else "deliveries"
+            reply = f"{len(remaining)} {kind_word} left {day_word}."
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            self._trim()
+            return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic route lookup)", "failed": False}
+
         # Full order details - customer, location, items, flagged notes, per
         # order - deterministic for the same reason as the fast paths above.
         if any(p in lowered_check for p in ("show me the order", "show order", "show orders", "list orders",
@@ -447,9 +474,48 @@ class ConversationAgent:
         if order_match:
             order_id = order_match.group(1)
             lowered = user_text.lower()
+
+            # Deterministic non-existence check - found as a real gap: a
+            # nonexistent order number got either hallucinated ("Order
+            # #459999...") or evasively dodged, instead of a guaranteed-
+            # correct "that doesn't exist." No AI call needed here at all -
+            # this is just a dictionary lookup, so make it bulletproof.
+            if order_id not in self.orders:
+                reply = f"I don't have an order {order_id} - that's not on the route."
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                self._trim()
+                return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic existence check)", "failed": False}
+
             existing = self.order_summary(order_id)
             if existing and (existing["status"] != "unknown" or existing["flagged"]):
                 order_note = f"Known so far on order {order_id}: {existing}."
+
+            # Deterministic status QUERY (not an update) - found as a serious
+            # bug via large-scale testing: asked "is order 4521 done yet"
+            # (really still 'pending') and the AI said "Yes" - a wrong
+            # confident answer to exactly the question where being wrong has
+            # real operational cost (driver skips a real stop). A status
+            # lookup is just a dict read, so make this bulletproof too.
+            is_status_query = any(p in lowered for p in (
+                "is it done", "done yet", "is order", "has order", "status of",
+                "what's the status", "whats the status", "is delivered",
+                "is picked up", "been delivered", "been picked up"
+            )) and ("?" in user_text or "is " in lowered or "status" in lowered or "yet" in lowered)
+            if is_status_query and existing:
+                st = existing["status"]
+                human_status = {
+                    "pending": "still pending - not done yet",
+                    "picked_up": "picked up already",
+                    "delivered": "delivered already",
+                    "ready": "ready",
+                    "at_facility": "at the facility",
+                }.get(st, st)
+                reply = f"Order {order_id} is {human_status}."
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                self._trim()
+                return {"reply": reply, "ms": int((time.time() - t0) * 1000), "model_used": "none (deterministic status check)", "failed": False}
 
             # Lightweight status heuristics - real NLU would do better, but this
             # is enough to make driver<->staff coordination actually visible
@@ -632,7 +698,7 @@ class ConversationAgent:
             messages=[{"role": "user", "content": question, "images": [image_bytes]}],
             keep_alive="30m",
             think=False,  # same fix as _chat_once - thinking mode caused the severe slowness
-            options={"num_predict": 70},
+            options={"num_predict": 60},
         )
         return _truncate_to_sentences(resp["message"]["content"].strip(), max_sentences=2)
 
